@@ -1,4 +1,5 @@
 ﻿using CommunityToolkit.Mvvm.ComponentModel;
+using System.ComponentModel;
 
 namespace AvalonPad.Core.AvalonDock.ViewModels;
 
@@ -7,7 +8,9 @@ namespace AvalonPad.Core.AvalonDock.ViewModels;
 /// </summary>
 public partial class AvalonDocumentViewModel : ObservableObject
 {
+    /// <summary>Идентификатор вкладки (workspace.json, восстановление панелей). Меняется оболочкой.</summary>
     [ObservableProperty]
+    [ReadOnly(true)]
     public partial string ContentId { get; set; } = $"doc-{Guid.NewGuid()}";
     private string title = string.Empty;
 
@@ -16,6 +19,7 @@ public partial class AvalonDocumentViewModel : ObservableObject
     /// <summary>
     /// Заголовок вкладки. Показывает «*», если есть несохранённые изменения.
     /// </summary>
+    [DisplayName("Заголовок")]
     public string Title
     {
         get  
@@ -36,13 +40,17 @@ public partial class AvalonDocumentViewModel : ObservableObject
     [ObservableProperty]
     public partial string ToolTip { get; set; } = string.Empty;
 
+    /// <summary>Активна ли вкладка. Управляется оболочкой (AvalonDock).</summary>
     [ObservableProperty]
+    [ReadOnly(true)]
     public partial bool IsActive { get; set; }
 
     /// <summary>
     /// При изменении IsModified = true в Title добавиться *
     /// </summary>
+    /// <summary>Есть несохранённые изменения (признак в заголовке вкладки).</summary>
     [ObservableProperty]
+    [ReadOnly(true)]
     [NotifyPropertyChangedFor(nameof(Title))]
     public partial bool IsModified { get; set; }
 

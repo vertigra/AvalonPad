@@ -3,6 +3,7 @@ using AvalonPad.Core.AvalonDock.ViewModels;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using System;
+using System.ComponentModel;
 using System.Diagnostics;
 
 namespace AvalonPad.Shell.ViewModels;
@@ -41,6 +42,7 @@ public partial class BrowserDocumentViewModel : AvalonDocumentViewModel, IPersis
     /// Стартовая страница этой вкладки. Приложение может задать свою
     /// при создании документа; при восстановлении из workspace не меняется.
     /// </summary>
+    [Description("Стартовая страница вкладки (домашняя)")]
     public string HomeUrl { get; set; } = DefaultHomeUrl;
 
     /// <summary>
@@ -61,22 +63,32 @@ public partial class BrowserDocumentViewModel : AvalonDocumentViewModel, IPersis
         }
     }
 
-    /// <summary>Текущий адрес страницы (синхронизируется видом из WebView2).</summary>
+    /// <summary>Текущий адрес страницы (синхронизируется видом из WebView2).
+    /// Правка через панель не выполняет навигацию — переход в адресной строке вкладки.</summary>
+    [ReadOnly(true)]
     [ObservableProperty]
     public partial string Url { get; set; }
 
-    /// <summary>Содержимое адресной строки (то, что пользователь видит и правит).</summary>
+    /// <summary>Содержимое адресной строки (то, что пользователь видит и правит).
+    /// В панели «Свойства» не показывается — дублирует Url, редактируется там.</summary>
+    [Browsable(false)]
     [ObservableProperty]
     public partial string AddressText { get; set; }
 
+    /// <summary>Есть ли страница в истории назад. Управляется видом (WebView2).</summary>
+    [ReadOnly(true)]
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(GoBackCommand))]
     public partial bool CanGoBack { get; set; }
 
+    /// <summary>Есть ли страница в истории вперёд. Управляется видом (WebView2).</summary>
+    [ReadOnly(true)]
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(GoForwardCommand))]
     public partial bool CanGoForward { get; set; }
 
+    /// <summary>Идёт загрузка страницы. Управляется видом (WebView2).</summary>
+    [ReadOnly(true)]
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(StopCommand))]
     public partial bool IsLoading { get; set; }

@@ -1,24 +1,122 @@
 using AvalonDock.Layout;
+using AvalonPad.Core.AvalonDock.Services;
+using AvalonPad.Core.AvalonDock.ViewModels;
 using AvalonPad.Core.ViewModels;
 using CommunityToolkit.Mvvm.ComponentModel;
+using System;
+using System.Collections.ObjectModel;
+using System.ComponentModel;
+using System.Linq;
+using System.Reflection;
 
 namespace AvalonPad.Shell.ViewModels;
 
 /// <summary>
-/// Панель «Свойства» — закрепляется справа.
+/// Панель «Свойства» — закрепляется справа. Базовый тип Shell без предметных
+/// знаний: показывает публичные свойства «простых» типов активного документа
+/// (редактор, браузер, настройки — любой наследник AvalonDocumentViewModel)
+/// и разрешает править те из них, что документ явно разрешил (не помечены
+/// [ReadOnly(true)], тип — строка/число/bool). Следит за ActiveDocument
+/// через IDockWindowService; значения обновляются при каждом PropertyChanged
+/// активного документа.
 /// </summary>
 public sealed partial class PropertiesToolboxViewModel : BaseToolboxViewModel
 {
-    public PropertiesToolboxViewModel() : base("Свойства", nameof(PropertiesToolboxViewModel))
+    private readonly IDockWindowService mDockWindowService;
+    private AvalonDocumentViewModel? mTrackedDocument;
+
+    public PropertiesToolboxViewModel(IDockWindowService dockWindowService)
+        : base("Свойства", nameof(PropertiesToolboxViewModel))
     {
+        mDockWindowService = dockWindowService;
         PreferredSide = AnchorSide.Right;
+
+        mDockWindowService.PropertyChanged += OnDockPropertyChanged;
+        Rebuild(mDockWindowService.ActiveDocument);
     }
 
-    [ObservableProperty]
-    public partial string SelectedObjectName { get; set; } = "(не выбрано)";
+    /// <summary>Свойства активного документа (строки таблицы панели).</summary>
+    public ObservableCollection<PropertyItemViewModel> Properties { get; } = [];
 
     [ObservableProperty]
-    public partial int ObjectCount { get; set; }
+    public partial string SelectedObjectName { get; set; } = "(нет активного документа)";
 
+    [ObservableProperty]
+    public partial bool HasDocument { get; private set; }
 
+    private void OnDockPropertyChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(IDockWindowService.ActiveDocument))
+            Rebuild(mDockWindowService.ActiveDocument);
+    }
+
+    private void Rebuild(AvalonDocumentViewModel? document)
+    {
+        if (ReferenceEquals(mTrackedDocument, document))
+            return;
+
+        if (mTrackedDocument is not null)
+            mTrackedDocument.PropertyChanged -= OnDocumentPropertyChanged;
+
+        mTrackedDocument = document;
+        Properties.Clear();
+
+        if (document is null)
+        {
+            SelectedObjectName = "(нет активного документа)";
+            HasDocument = false;
+            return;
+        }
+
+        SelectedObjectName = document.Title;
+        HasDocument = true;
+
+        // Отражение по публичным свойствам: показываем только «простые» типы —
+        // сервисы, команды и коллекции в панель не попадают. Какие из них
+        // скрывать совсем ([Browsable(false)]) и запрещать к правке
+        // ([ReadOnly(true)]) — решает сам документ стандартными атрибутами.
+        var items = document.GetType()
+            .GetProperties(BindingFlags.Public | BindingFlags.Instance)
+            .Where(IsDisplayable)
+            .OrderBy(p => p.GetCustomAttribute<CategoryAttribute>()?.Category, StringComparer.OrdinalIgnoreCase)
+            .ThenBy(p => p.GetCustomAttribute<DisplayNameAttribute>()?.DisplayName ?? p.Name, StringComparer.OrdinalIgnoreCase);
+
+        foreach (PropertyInfo property in items)
+            Properties.Add(new PropertyItemViewModel(document, property));
+
+        document.PropertyChanged += OnDocumentPropertyChanged;
+    }
+
+    private static bool IsDisplayable(PropertyInfo property)
+    {
+        // Индексаторы и свойства без геттера не показываем.
+        if (property.GetIndexParameters().Length > 0 || property.GetGetMethod() is null)
+            return false;
+
+        // Явно скрытые автором документа.
+        if (property.GetCustomAttribute<BrowsableAttribute>() is { Browsable: false })
+            return false;
+
+        // «Простые» типы: строки, числа, bool, перечисления, DateTime/TimeSpan/Guid.
+        Type underlying = Nullable.GetUnderlyingType(property.PropertyType) ?? property.PropertyType;
+        return underlying == typeof(string)
+            || underlying.IsPrimitive
+            || underlying.IsEnum
+            || underlying == typeof(decimal)
+            || underlying == typeof(DateTime)
+            || underlying == typeof(TimeSpan)
+            || underlying == typeof(Guid);
+    }
+
+    private void OnDocumentPropertyChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (sender is not AvalonDocumentViewModel document || !ReferenceEquals(document, mTrackedDocument))
+            return;
+
+        if (e.PropertyName == nameof(AvalonDocumentViewModel.Title))
+            SelectedObjectName = document.Title;
+
+        foreach (PropertyItemViewModel item in Properties)
+            item.Refresh();
+    }
 }

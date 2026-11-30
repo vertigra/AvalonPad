@@ -1,0 +1,183 @@
+using CommunityToolkit.Mvvm.ComponentModel;
+using System;
+using System.ComponentModel;
+using System.Globalization;
+using System.Reflection;
+
+namespace AvalonPad.Shell.ViewModels;
+
+/// <summary>Как отображать и редактировать свойство в панели «Свойства».</summary>
+public enum PropertyEditorKind
+{
+    /// <summary>Только чтение: тип сложный, нет сеттера или помечено [ReadOnly(true)].</summary>
+    ReadOnly,
+
+    /// <summary>Строка или число — однострочный TextBox (коммит при потере фокуса).</summary>
+    Text,
+
+    /// <summary>bool (в т.ч. bool?) — CheckBox.</summary>
+    Boolean
+}
+
+/// <summary>
+/// Одно свойство активного документа в панели «Свойства» (Shell, базовый тип
+/// без предметных знаний). Обёртка над PropertyInfo: показывает имя, тип и
+/// значение, а для правимых свойств даёт редактор. Какие свойства показывать
+/// и разрешать к правке, решает сам документ стандартными атрибутами
+/// System.ComponentModel: [Browsable(false)] — скрыть, [ReadOnly(true)] —
+/// запретить правку, [DisplayName]/[Description] — подпись и подсказка.
+///
+/// Запись значения — прямая через PropertyInfo: она поднимает
+/// PropertyChanged документа, поэтому все виды документа реагируют как на
+/// обычное изменение свойства. Некорректный ввод игнорируется, отображение
+/// откатывается к фактическому значению.
+/// </summary>
+public sealed partial class PropertyItemViewModel : ObservableObject
+{
+    private readonly object mOwner;
+    private readonly PropertyInfo mProperty;
+
+    public PropertyItemViewModel(object owner, PropertyInfo property)
+    {
+        mOwner = owner;
+        mProperty = property;
+
+        DisplayName = property.GetCustomAttribute<DisplayNameAttribute>()?.DisplayName ?? property.Name;
+        Description = property.GetCustomAttribute<DescriptionAttribute>()?.Description ?? string.Empty;
+        TypeName = FriendlyTypeName(property.PropertyType);
+        IsEditable = property.CanWrite
+            && !(property.GetCustomAttribute<ReadOnlyAttribute>()?.IsReadOnly ?? false)
+            && IsSimpleEditableType(property.PropertyType);
+
+        Hint = Description.Length == 0
+            ? $"{TypeName}"
+            : $"{TypeName}{Environment.NewLine}{Description}";
+
+        if (!IsEditable)
+        {
+            EditorKind = PropertyEditorKind.ReadOnly;
+        }
+        else
+        {
+            Type underlying = Nullable.GetUnderlyingType(property.PropertyType) ?? property.PropertyType;
+            EditorKind = underlying == typeof(bool) ? PropertyEditorKind.Boolean : PropertyEditorKind.Text;
+        }
+    }
+
+    /// <summary>Имя свойства (или [DisplayName]).</summary>
+    public string DisplayName { get; }
+
+    /// <summary>Описание из [Description] (пусто, если не задано).</summary>
+    public string Description { get; }
+
+    /// <summary>Подсказка: тип свойства и [Description], если задан.</summary>
+    public string Hint { get; }
+
+    /// <summary>Короткое имя типа значения.</summary>
+    public string TypeName { get; }
+
+    /// <summary>Можно ли редактировать значение в панели.</summary>
+    public bool IsEditable { get; }
+
+    /// <summary>Какой редактор использовать для этого свойства.</summary>
+    public PropertyEditorKind EditorKind { get; }
+
+    /// <summary>Фактическое значение свойства (для отображения «только чтение»).</summary>
+    public object? Value
+    {
+        get
+        {
+            try
+            {
+                return mProperty.GetValue(mOwner);
+            }
+            catch (Exception)
+            {
+                return "(ошибка чтения)";
+            }
+        }
+    }
+
+    /// <summary>Значение для текстового редактора (строки и числа).</summary>
+    public string StringValue
+    {
+        get => Value?.ToString() ?? string.Empty;
+        set
+        {
+            if (TryWrite(value))
+                return;
+
+            // Запись не прошла (некорректный ввод или запрет) — откатываем
+            // отображение к фактическому значению свойства.
+            OnPropertyChanged(nameof(StringValue));
+        }
+    }
+
+    /// <summary>Значение для флажка (bool и bool?).</summary>
+    public bool? BoolValue
+    {
+        get => Value as bool?;
+        set
+        {
+            if (value is null)
+                return;
+
+            if (!TryWrite(value.Value))
+                OnPropertyChanged(nameof(BoolValue));
+        }
+    }
+
+    /// <summary>Перечитать значение (вызывается панелью при PropertyChanged документа).</summary>
+    public void Refresh()
+    {
+        OnPropertyChanged(nameof(Value));
+        OnPropertyChanged(nameof(StringValue));
+        OnPropertyChanged(nameof(BoolValue));
+    }
+
+    private bool TryWrite(object? raw)
+    {
+        if (!IsEditable)
+            return false;
+
+        try
+        {
+            Type target = Nullable.GetUnderlyingType(mProperty.PropertyType) ?? mProperty.PropertyType;
+            object? converted = target == typeof(string)
+                ? raw
+                : Convert.ChangeType(raw, target, CultureInfo.CurrentCulture);
+
+            mProperty.SetValue(mOwner, converted);
+            Refresh();
+            return true;
+        }
+        catch (Exception)
+        {
+            // FormatException/OverflowException/InvalidCastException/запрет записи —
+            // значение не меняется, панель показывает прежнее.
+            return false;
+        }
+    }
+
+    private static bool IsSimpleEditableType(Type type)
+    {
+        Type underlying = Nullable.GetUnderlyingType(type) ?? type;
+        return underlying == typeof(string)
+            || (underlying.IsPrimitive && underlying != typeof(char))
+            || underlying == typeof(decimal);
+    }
+
+    private static string FriendlyTypeName(Type type)
+    {
+        Type underlying = Nullable.GetUnderlyingType(type) ?? type;
+        string name = underlying == typeof(string) ? "string"
+            : underlying == typeof(bool) ? "bool"
+            : underlying == typeof(int) ? "int"
+            : underlying == typeof(long) ? "long"
+            : underlying == typeof(double) ? "double"
+            : underlying == typeof(decimal) ? "decimal"
+            : underlying.Name;
+
+        return underlying != type ? $"{name}?" : name;
+    }
+}
