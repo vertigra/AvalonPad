@@ -52,6 +52,9 @@ public sealed partial class MainViewModel : MainViewModelBase
         // Файл: пункты приложения, затем стандартные пункты Shell
         FileMenuItems.Add(new MenuItemViewModel("Новый документ", NewDocumentCommand, "Ctrl+N"));
         FileMenuItems.Add(new MenuItemViewModel("Открыть файл...", OpenFileCommand, "Ctrl+O"));
+        // Базовый тип документа из Shell (окно браузера) — приложение подключает
+        // его как готовый: пункт меню, фабрика в каталоге, DataTemplate в App.xaml
+        FileMenuItems.Add(new MenuItemViewModel("Новая вкладка браузера", OpenBrowserTabCommand, "Ctrl+T"));
         AppendStandardFileItems();
 
         // Панели инструментов
@@ -112,4 +115,28 @@ public sealed partial class MainViewModel : MainViewModelBase
 
     [RelayCommand]
     private void ToggleOutput() => mToolboxService.Toggle<OutputToolboxViewModel>();
+
+    /// <summary>
+    /// Открыть вкладку базового документа-браузера (Shell). url — необязательная
+    /// стартовая страница; из меню вызывается без параметра.
+    /// </summary>
+    [RelayCommand]
+    private void OpenBrowserTab(string? url)
+    {
+        BrowserDocumentViewModel doc = new();
+
+        // Приложение настраивает базовый тип под себя: своя стартовая страница
+        if (!string.IsNullOrWhiteSpace(url))
+            doc.HomeUrl = url;
+
+        // и решает, что делать с ссылками target="_blank" — открываем новой вкладкой
+        doc.OpenInNewTabRequested += OnBrowserOpenInNewTab;
+
+        mDockWindowService.OpenDocument(doc);
+        mDockWindowService.ActivateDocument(doc);
+
+        mLogService.LogInformation($"Открыта вкладка браузера: {doc.HomeUrl}");
+    }
+
+    private void OnBrowserOpenInNewTab(object? sender, string url) => OpenBrowserTab(url);
 }

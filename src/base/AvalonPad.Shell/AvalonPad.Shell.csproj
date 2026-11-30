@@ -12,6 +12,10 @@
   <ItemGroup>
     <!-- MVVM с source generators ([ObservableProperty], [RelayCommand]) -->
     <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.2" />
+
+    <!-- Базовый документ-браузер (BrowserView): WebView2 — инфраструктура Shell,
+         приложения берут документ готовым (сценарий 6.1 в docs/architecture.md) -->
+    <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.4370.26" />
   </ItemGroup>
 
   <ItemGroup>

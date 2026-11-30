@@ -23,6 +23,12 @@
                 <views:EditorTabView />
             </DataTemplate>
 
+            <!-- Базовый документ-браузер живёт в Shell (сценарий 6.1), но знание
+                 о виде документа — по-прежнему на стороне приложения. -->
+            <DataTemplate DataType="{x:Type shellvm:BrowserDocumentViewModel}">
+                <shellviews:BrowserView />
+            </DataTemplate>
+
             <DataTemplate DataType="{x:Type shellvm:PropertiesToolboxViewModel}">
                 <shellviews:PropertiesToolView />
             </DataTemplate>

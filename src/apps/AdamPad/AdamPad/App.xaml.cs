@@ -138,6 +138,7 @@ public partial class App : Application
 
                 // --- Документы: каждый раз новый экземпляр (transient) ---
                 services.AddTransient<EditorTabViewModel>();
+                services.AddTransient<BrowserDocumentViewModel>();
 
                 services.AddSingleton<SettingsViewModel>();
 

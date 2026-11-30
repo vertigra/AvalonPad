@@ -24,6 +24,8 @@ public sealed class DocumentCatalog : IDocumentCatalog
 
         Register(typeof(EditorTabViewModel).FullName!, () => mServices.GetRequiredService<EditorTabViewModel>());
         Register(typeof(SettingsViewModel).FullName!, () => mServices.GetRequiredService<SettingsViewModel>());
+        // Базовый документ-браузер из Shell: вкладка восстанавливается со своим URL
+        Register(typeof(BrowserDocumentViewModel).FullName!, () => mServices.GetRequiredService<BrowserDocumentViewModel>());
     }
 
     /// <summary>Зарегистрировать фабрику документа по полному имени типа.</summary>
