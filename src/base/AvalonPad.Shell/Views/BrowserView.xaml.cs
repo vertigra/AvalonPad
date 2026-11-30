@@ -44,7 +44,19 @@ public partial class BrowserView : UserControl, IBrowserNavigator
 
         if (core is null)
         {
-            await WebView.EnsureCoreWebView2Async();
+            try
+            {
+                await WebView.EnsureCoreWebView2Async();
+            }
+            catch (Exception)
+            {
+                // Evergreen Runtime не установлен или недоступен — вкладка
+                // остаётся пустой (Navigator не задан, команды навигации
+                // неактивны), приложение не падает. См. §8 «Подводные камни»
+                // в docs/architecture.md.
+                return;
+            }
+
             core = WebView.CoreWebView2;
         }
 
