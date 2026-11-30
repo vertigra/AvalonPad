@@ -1,7 +1,7 @@
 # Архитектура: AvalonPad как база, AdamPad и WindowPad как приложения
 
 > Составлено: 26 ноября 2026. Обновлено: 1 декабря 2026 (собственные MainView/MainViewModel
-> приложений, IAppModule удалён — шаг 6).
+> приложений, IAppModule удалён — шаг 6; базовый документ-браузер в Shell — шаг 6.1).
 > Отправная точка: `master` с пятью проектами в решении (клоны AdamPad/WindowPad добавлены из src/AvalonPad).
 > Стиль документа согласован с `docs/code-review.md`.
 
@@ -25,7 +25,7 @@ src/
   base/
     AvalonPad.Core/                ← сервисы и контракты базы (как есть)
     AvalonPad.Core.AvalonDock/     ← каркас докинга (как есть)
-    AvalonPad.Shell/               ← WPF-каркас: MainViewModelBase, DockingArea, сервисы, общие VM/View
+    AvalonPad.Shell/               ← WPF-каркас: MainViewModelBase, DockingArea, базовые документы (браузер), общие VM/View
   apps/
     AdamPad/
       AdamPad.Core/                ← сервисы робота: протокол, модели, хранилище
@@ -137,6 +137,7 @@ public abstract partial class MainViewModelBase : ObservableObject, IWindowLifec
 |---|---|---|
 | Нужно хотя бы одному приложению? | да | WinExe того приложения или его Core — по слою |
 | Нужно обоим сейчас или скоро? | да | Shell: `MainViewModelBase`, `DockingArea`, сервисы, общие VM/View (или перенос из WinExe позже) |
+| Базовый тип документа/панели без предметных знаний (браузер и т.п.)? | да | Shell: VM + View + пакет; приложение подключает DataTemplate, каталог и пункт меню (сценарий 6.1) |
 | Меняет поведение окон/докинга? | да | `AvalonPad.Core` / `AvalonPad.Core.AvalonDock` |
 | Хочется положить сервис с `using System.Windows`? | сигнал | не тот проект: UI-зависимости — в WinExe/Shell |
 
@@ -146,18 +147,41 @@ public abstract partial class MainViewModelBase : ObservableObject, IWindowLifec
 
 ## 6. Типовые сценарии
 
-### 6.1. Новый тип документа в одном приложении (пример: окно браузера у AdamPad)
+### 6.1. Базовый тип документа в Shell (пример: окно браузера; выполнено 01.12)
 
-1. `AdamPad/ViewModels/BrowserDocumentViewModel.cs` — наследник базового контракта.
-   Не сохраняется в файл → наследовать от `AvalonDocumentViewModel` (не
-   `BaseDocumentViewModel`), `ConfirmClose()` не переопределять.
-2. `AdamPad/Views/BrowserView.xaml` — UserControl; пакет `Microsoft.Web.WebView2`
-   — только в `AdamPad.csproj`.
-3. Регистрация в `AdamPad/ViewModels/MainViewModel` (панель — через
-   `RegisterTools`, пункт меню — в `FileMenuItems`/`ToolsMenuItems`,
-   DataTemplate — в `App.xaml`).
+Концепция уточнена: **базовые типы документов — переиспользуемые, без знания о
+предметной области приложений — живут в Shell** (окно браузера, приветственная
+страница и т.п.), и приложение берёт их готовыми, когда они нужны. Сервисы
+предметной области (БД, протокол робота) в Shell не попадают — границей остаётся
+тест из п. 5: «содержит ли класс ссылку на чужую предметную область?».
 
-База и WindowPad не меняются. SDK-style csproj подхватит файлы автоматически.
+Shell (сам тип, переиспользуемый):
+
+1. `AvalonPad.Shell/ViewModels/BrowserDocumentViewModel.cs` — наследник
+   `AvalonDocumentViewModel` + `IPersistableDocument`: URL вкладки сохраняется
+   в workspace.json (поле `Content`) и восстанавливается при запуске;
+   адресная строка, история навигации, «во внешний браузер», событие
+   `OpenInNewTabRequested` для ссылок `target="_blank"`. Управление
+   веб-контролом — через мост `IBrowserNavigator`, поэтому VM не знает про
+   WebView2.
+2. `AvalonPad.Shell/Views/BrowserView.xaml(.cs)` — UserControl с WebView2;
+   code-behind — только адаптер: команды VM → контрол, события контрола → VM.
+3. Пакет `Microsoft.Web.WebView2` — в `AvalonPad.Shell.csproj`: базовому типу
+   нужен контрол, но не сервисы.
+
+Приложение, которому браузер нужен (AdamPad):
+
+1. `App.xaml` — DataTemplate `BrowserDocumentViewModel → BrowserView`
+   (знание о виде документа — по-прежнему на стороне приложения, данные — вверх).
+2. `Services/DocumentCatalog` — регистрация типа для восстановления вкладок
+   из workspace.json; `App.xaml.cs` — `AddTransient<BrowserDocumentViewModel>()`.
+3. `ViewModels/MainViewModel` — пункт «Файл → Новая вкладка браузера»,
+   подписка на `OpenInNewTabRequested` (ссылки `target="_blank"` → новая
+   вкладка), своя стартовая страница — `doc.HomeUrl = ...` при создании.
+
+WindowPad не менялся: базовый тип доступен обоим приложениям, но никому не
+навязан. Предметные документы (EditorTabViewModel) остаются в приложениях;
+если такой станет общим — сценарий 6.3.
 
 ### 6.2. ORM в одном приложении (пример: WindowPad)
 
@@ -220,6 +244,12 @@ public abstract partial class MainViewModelBase : ObservableObject, IWindowLifec
      подключает `ShellStyles.xaml`.
    - `IAppModule`/`ToolRegistration`/`MenuRegistration` (AvalonPad.Core)
      удалены — см. п. 4.
+7. **Базовые типы документов в Shell (выполнено, 01.12).** Сценарий 6.1
+   выполнен по уточнённой концепции: Shell получил переиспользуемый
+   документ-браузер (`BrowserDocumentViewModel` + `BrowserView` + пакет
+   WebView2), AdamPad подключил его (DataTemplate, каталог, пункт меню,
+   новые вкладки из `target="_blank"`). Сервисы приложений (БД и т.п.)
+   в Shell не переносятся — правило п. 5.
 
 ## 8. Подводные камни
 
@@ -234,6 +264,15 @@ public abstract partial class MainViewModelBase : ObservableObject, IWindowLifec
 - **ContentId** уникальны внутри приложения; layout-файлы у приложений свои
   (`%AppData%/AdamPad`, `%AppData%/WindowPad` — AppPathService берёт имя из
   сборки).
+- **WebView2 пересоздаётся вместе с видом.** Если AvalonDock пересоздаёт
+  ContentPresenter (floating, перенос панели), `BrowserView` создаётся заново и
+  страница перезагружается: `BeginNavigation` не переходит, если контрол уже на
+  нужном URL, но состояние формы/скролла теряется. Для вкладки браузера это
+  допустимо; если станет проблемой — решать пулом контролов/кэшем на уровне VM.
+- **Пользовательские данные WebView2** по умолчанию пишутся в папку рядом с exe
+  (`<App>.exe.WebView2`). Если захочется перенести в `%AppData%/<App>` —
+  `CoreWebView2Environment` с `UserDataFolder` при `EnsureCoreWebView2Async`
+  (Shell знает папку приложения через `IAppPathService`).
 - **Не переименовывать namespaces на старте миграции** — нулевой дифф по
   потребителям; переименование — отдельное решение, не частью переезда.
   Итог: Shell переименован отдельным коммитом 27.11 (`AvalonPad.Shell.*` —
@@ -299,6 +338,10 @@ public abstract partial class MainViewModelBase : ObservableObject, IWindowLifec
   экземпляр и отражается по `Current.GetType()`. Выполнено на шаге 3в
   (п. 7.4).
 - Открытие документов — через сервис оболочки, не напрямую из домена.
+- Базовые типы документов без предметных знаний (браузер) — в Shell, вместе с
+  необходимым пакетом в csproj Shell (WebView2); сервисы приложений (БД и т.п.)
+  в Shell не переносятся. Приложение подключает тип само: DataTemplate,
+  каталог документов, пункт меню (01.12, сценарий 6.1).
 - `OutputTool`/`PropertiesTool` — в Shell; если окажутся специфичными —
   переехать в WinExe конкретного приложения.
 
@@ -313,5 +356,6 @@ public abstract partial class MainViewModelBase : ObservableObject, IWindowLifec
 ---
 
 *Документ отражает договорённость от 26.11.2026; обновлён 01.12.2026 (шаг 6 —
-собственные MainView/MainViewModel приложений, IAppModule удалён). Изменения
+собственные MainView/MainViewModel приложений, IAppModule удалён; шаг 6.1 —
+базовый документ-браузер в Shell). Изменения
 правил — только осознанные, с правкой этого документа в том же коммите.*
