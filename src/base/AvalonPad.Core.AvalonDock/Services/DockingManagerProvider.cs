@@ -4,8 +4,8 @@ using Microsoft.Extensions.Logging;
 namespace AvalonPad.Core.AvalonDock.Services;
 
 /// <summary>
-/// Holder для DockingManager. MainWindow устанавливает ссылку при загрузке,
-/// IDockEventBinder — подписывается на изменения.
+/// Holder для DockingManager. Главное окно приложения устанавливает ссылку
+/// при загрузке (через IWindowLifecycleService), IDockEventBinder — подписывается на изменения.
 /// </summary>
 public interface IDockingManagerProvider
 {

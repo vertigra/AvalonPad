@@ -1,5 +1,6 @@
 using AvalonPad.Core.AvalonDock.Services;
 using AvalonPad.Core.Services;
+using AvalonPad.Core.Services.AvalonDock;
 using AvalonPad.Shell.Services;
 using AvalonPad.Shell.ViewModels;
 using WindowPad.Factories;

@@ -5,6 +5,7 @@ using AvalonPad.Core.Services.AvalonDock;
 using WindowPad.Core.Models;
 using WindowPad.Factories;
 using WindowPad.Services;
+using WindowPad.ViewModels;
 using AvalonPad.Shell.Extensions;
 using AvalonPad.Shell.Services;
 using AvalonPad.Shell.ViewModels;

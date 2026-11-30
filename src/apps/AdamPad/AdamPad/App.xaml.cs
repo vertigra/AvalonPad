@@ -5,6 +5,7 @@ using AvalonPad.Core.Services.AvalonDock;
 using AdamPad.Core.Models;
 using AdamPad.Factories;
 using AdamPad.Services;
+using AdamPad.ViewModels;
 using AvalonPad.Shell.Extensions;
 using AvalonPad.Shell.Services;
 using AvalonPad.Shell.ViewModels;

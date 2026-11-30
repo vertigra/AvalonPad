@@ -17,8 +17,8 @@ public interface IWindowLifecycleAware
 /// <summary>
 /// Сервис жизненного цикла окна. Подписывается на Loaded/Closed окна
 /// и регистрирует DockingManager в IDockingManagerProvider.
-/// MainWindow передаёт себя и DockingManager в этот сервис —
-/// больше никакой логики в code-behind не остаётся.
+/// Главное окно приложения (Views/MainView) передаёт себя и DockingManager
+/// докинг-области в этот сервис — больше никакой логики в code-behind не остаётся.
 /// </summary>
 public interface IWindowLifecycleService
 {
