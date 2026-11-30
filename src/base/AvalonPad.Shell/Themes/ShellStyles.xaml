@@ -1,0 +1,27 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <!-- Стиль для пунктов меню, построенных из MenuItemViewModel (Shell).
+         Подключается приложением через App.xaml (MergedDictionaries).
+         Header == null в модели — разделитель (шаблон заменяется на Separator).
+         CommandParameter и IsChecked берутся из модели (подменю «Темы»). -->
+    <Style x:Key="ShellMenuItemStyle" TargetType="MenuItem">
+        <Setter Property="Header" Value="{Binding Header}" />
+        <Setter Property="Command" Value="{Binding Command}" />
+        <Setter Property="CommandParameter" Value="{Binding CommandParameter}" />
+        <Setter Property="InputGestureText" Value="{Binding InputGesture}" />
+        <Setter Property="ItemsSource" Value="{Binding Children}" />
+        <Setter Property="IsChecked" Value="{Binding IsChecked}" />
+        <Style.Triggers>
+            <DataTrigger Binding="{Binding IsSeparator}" Value="True">
+                <Setter Property="Template">
+                    <Setter.Value>
+                        <ControlTemplate TargetType="MenuItem">
+                            <Separator Style="{StaticResource {x:Static MenuItem.SeparatorStyleKey}}" />
+                        </ControlTemplate>
+                    </Setter.Value>
+                </Setter>
+            </DataTrigger>
+        </Style.Triggers>
+    </Style>
+</ResourceDictionary>

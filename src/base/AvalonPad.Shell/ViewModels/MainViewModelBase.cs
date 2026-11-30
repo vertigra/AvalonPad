@@ -1,0 +1,181 @@
+using AvalonPad.Core.AvalonDock.Model;
+using AvalonPad.Core.AvalonDock.Services;
+using AvalonPad.Core.AvalonDock.ViewModels;
+using AvalonPad.Core.Services;
+using AvalonPad.Core.Services.AvalonDock;
+using AvalonPad.Shell.Messages;
+using AvalonPad.Shell.Services;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using CommunityToolkit.Mvvm.Messaging;
+using System.Collections.ObjectModel;
+using System.ComponentModel;
+using System.Windows;
+
+namespace AvalonPad.Shell.ViewModels;
+
+/// <summary>
+/// База главной ViewModel приложения: докинг, темы, стандартные команды оболочки,
+/// коллекции меню. У каждого приложения — свой наследник (MainViewModel в WinExe):
+/// он задаёт AppTitle, регистрирует свои панели (RegisterTools) и наполняет меню
+/// своими пунктами до вызова AppendStandardFileItems.
+///
+/// Наследование — и есть контракт «Shell ↔ приложение»: Shell не знает типы
+/// приложений в компиляции, приложение знает Shell и использует всё готовое.
+/// </summary>
+public abstract partial class MainViewModelBase : ObservableObject, IWindowLifecycleAware
+{
+    #region Services
+
+    private readonly IToolboxService mToolboxService;
+    private readonly IThemeService mThemeService;
+    private readonly IDockWindowService mDockWindowService;
+    private readonly IPersistenceService mPersistenceService;
+    private readonly ILogService<MainViewModelBase> mLogService;
+    private readonly IMessenger mMessenger;
+
+    #endregion
+
+    protected MainViewModelBase(
+        IToolboxService toolboxService,
+        IThemeService themeService,
+        IDockWindowService dockWindowService,
+        IPersistenceService persistenceService,
+        ILogService<MainViewModelBase> logService,
+        IMessenger messenger)
+    {
+        mToolboxService = toolboxService;
+        mThemeService = themeService;
+        mDockWindowService = dockWindowService;
+        mPersistenceService = persistenceService;
+        mLogService = logService;
+        mMessenger = messenger;
+
+        // Подменю «Темы» — стандартное для всех приложений, строится здесь.
+        // Галочка обновляется в ThemePropertyChanged при смене темы.
+        foreach (ThemeInfo theme in mThemeService.AvailableThemes)
+        {
+            ThemesMenuItems.Add(new MenuItemViewModel(theme.DisplayName, SetThemeCommand, commandParameter: theme.Name)
+            {
+                IsChecked = string.Equals(theme.Name, mThemeService.CurrentTheme?.Name, StringComparison.OrdinalIgnoreCase)
+            });
+        }
+
+        mLogService.LogInformation("Приложение запущено.");
+
+        // Подписки
+        mDockWindowService.PropertyChanged += OnDocumentPropertyChanged;
+        mThemeService.PropertyChanged += ThemePropertyChanged;
+    }
+
+    // --- Что обязан определить приложение ---
+
+    /// <summary>Заголовок главного окна (окно биндится на {Binding AppTitle}).</summary>
+    public abstract string AppTitle { get; }
+
+    // --- Пробросы свойств для биндинга ---
+
+    public ObservableCollection<AvalonDocumentViewModel> Documents => mDockWindowService.Documents;
+    public AvalonDocumentViewModel? ActiveDocument => mDockWindowService.ActiveDocument;
+    public ObservableCollection<AvalonToolViewModel> Anchorables => mToolboxService.Anchorables;
+
+    /// <summary>Пункты меню «Файл»: приложение добавляет свои, затем вызывает AppendStandardFileItems.</summary>
+    public ObservableCollection<MenuItemViewModel> FileMenuItems { get; } = [];
+
+    /// <summary>Пункты меню «Панели инструментов» — приложение наполняет сам.</summary>
+    public ObservableCollection<MenuItemViewModel> ToolsMenuItems { get; } = [];
+
+    /// <summary>Пункты подменю «Темы» — собраны в конструкторе базы, владеет Shell.</summary>
+    public ObservableCollection<MenuItemViewModel> ThemesMenuItems { get; } = [];
+
+    // --- Помощники для наследников ---
+
+    /// <summary>
+    /// Зарегистрировать панели приложения. Вызывать в конструкторе наследника —
+    /// до восстановления workspace (окно ещё не показано).
+    /// </summary>
+    protected void RegisterTools(params Type[] viewModelTypes)
+    {
+        foreach (Type viewModelType in viewModelTypes)
+            mToolboxService.Register(viewModelType);
+    }
+
+    /// <summary>
+    /// Добавить в «Файл» стандартные пункты Shell: Сохранить, Закрыть документ,
+    /// разделитель, Выход. Вызывать после добавления собственных пунктов приложения.
+    /// </summary>
+    protected void AppendStandardFileItems()
+    {
+        FileMenuItems.Add(new MenuItemViewModel("Сохранить", SaveFileCommand, "Ctrl+S"));
+        FileMenuItems.Add(new MenuItemViewModel("Закрыть документ", CloseDocumentCommand, "Ctrl+W"));
+        FileMenuItems.Add(MenuItemViewModel.Separator());
+        FileMenuItems.Add(new MenuItemViewModel("Выход", ExitCommand));
+    }
+
+    // --- Жизненный цикл ---
+
+    public void OnWindowLoaded(Window window) => mPersistenceService.Restore(window);
+
+    public void OnWindowClosed(Window window) => mPersistenceService.Save(window);
+
+    // --- Обработчики ---
+
+    private void OnDocumentPropertyChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(IDockWindowService.ActiveDocument))
+        {
+            OnPropertyChanged(nameof(ActiveDocument));
+
+            SaveFileCommand.NotifyCanExecuteChanged();
+            CloseDocumentCommand.NotifyCanExecuteChanged();
+        }
+    }
+
+    private void ThemePropertyChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName != nameof(mThemeService.CurrentTheme))
+            return;
+
+        string? currentName = mThemeService.CurrentTheme?.Name;
+
+        foreach (MenuItemViewModel item in ThemesMenuItems)
+            item.IsChecked = string.Equals(item.CommandParameter as string, currentName, StringComparison.OrdinalIgnoreCase);
+
+        mLogService.LogInformation($"Тема изменена: {currentName}");
+    }
+
+    // --- Команды ---
+
+    [RelayCommand(CanExecute = nameof(CanSaveOrClose))]
+    private void SaveFile()
+    {
+        ActiveDocument?.SaveToFile();
+    }
+
+    [RelayCommand(CanExecute = nameof(CanSaveOrClose))]
+    private void CloseDocument()
+    {
+        if (ActiveDocument != null)
+            mDockWindowService.CloseDocument(ActiveDocument);
+    }
+
+    private bool CanSaveOrClose() => ActiveDocument is not null;
+
+    [RelayCommand]
+    private void OpenSettings()
+    {
+        mMessenger.Send(new OpenSettingsMessage());
+    }
+
+    [RelayCommand]
+    private void Exit() => Application.Current.Shutdown();
+
+    [RelayCommand]
+    private void SetTheme(string? themeName)
+    {
+        if (string.IsNullOrEmpty(themeName))
+            return;
+
+        mThemeService.ApplyTheme(themeName);
+    }
+}

@@ -1,0 +1,71 @@
+<UserControl x:Class="AvalonPad.Shell.Views.DockingArea"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:avalonDock="https://github.com/Dirkster99/AvalonDock"
+             xmlns:avalonDockControls="clr-namespace:AvalonDock.Controls;assembly=AvalonDock"
+             xmlns:themes="clr-namespace:AvalonDock.Themes;assembly=AvalonDock.Themes.VS2013"
+             xmlns:docking="clr-namespace:AvalonPad.Core.AvalonDock.Docking;assembly=AvalonPad.Core.AvalonDock"
+             xmlns:styles="clr-namespace:AvalonPad.Core.AvalonDock.Styles;assembly=AvalonPad.Core.AvalonDock">
+
+    <UserControl.Resources>
+        <!-- StyleSelector для LayoutItem. AvalonDock автоматически найдёт нужный View
+             для каждой ViewModel (EditorTabViewModel → EditorTabView и т.д.)
+             через глобальные DataTemplates в App.xaml приложения. -->
+        <styles:PanesStyleSelector x:Key="PanesStyleSelector">
+            <styles:PanesStyleSelector.ToolboxStyle>
+                <Style TargetType="{x:Type avalonDockControls:LayoutAnchorableItem}">
+                    <Setter Property="Title" Value="{Binding Model.Title}" />
+                    <Setter Property="ContentId" Value="{Binding Model.ContentId}" />
+                    <Setter Property="IsActive" Value="{Binding Model.IsActive, Mode=TwoWay}" />
+                </Style>
+            </styles:PanesStyleSelector.ToolboxStyle>
+
+            <styles:PanesStyleSelector.DocumentStyle>
+                <Style TargetType="{x:Type avalonDockControls:LayoutDocumentItem}">
+                    <Setter Property="Title" Value="{Binding Model.Title}" />
+                    <Setter Property="ContentId" Value="{Binding Model.ContentId}" />
+                    <Setter Property="ToolTip" Value="{Binding Model.ToolTip}" />
+                    <Setter Property="IsActive" Value="{Binding Model.IsActive, Mode=TwoWay}" />
+                </Style>
+            </styles:PanesStyleSelector.DocumentStyle>
+        </styles:PanesStyleSelector>
+    </UserControl.Resources>
+
+    <!-- Классический DockingManager с DocumentsSource/AnchorablesSource (v4-стиль).
+         Привязки идут к DataContext окна приложения (наследник MainViewModelBase).
+         Все события (ActiveContentChanged, DocumentClosing, DocumentClosed,
+         AnchorableClosed) обрабатываются через IDockEventBinder — без code-behind. -->
+    <avalonDock:DockingManager
+                x:Name="dockManager"
+                Background="#FFFFFF"
+                BorderThickness="0"
+                DocumentsSource="{Binding Documents}"
+                AnchorablesSource="{Binding Anchorables}"
+                LayoutItemContainerStyleSelector="{StaticResource PanesStyleSelector}">
+
+        <!-- Стратегия размещения новых панелей по сторонам -->
+        <avalonDock:DockingManager.LayoutUpdateStrategy>
+            <docking:LayoutUpdateStrategy />
+        </avalonDock:DockingManager.LayoutUpdateStrategy>
+
+        <!-- Тема VS2013 Light -->
+        <avalonDock:DockingManager.Theme>
+            <themes:Vs2013LightTheme />
+        </avalonDock:DockingManager.Theme>
+
+        <!-- Стартовая структура layout:
+             - корневая вертикальная панель
+             - сверху: горизонтальная панель с документами (центр) и правой pane (260px)
+             - снизу: pane для OutputToolbox (180px)
+             LayoutUpdateStrategy найдёт эти pane по стороне и добавит в них панели. -->
+        <avalonDock:LayoutRoot>
+            <avalonDock:LayoutPanel Orientation="Vertical">
+                <avalonDock:LayoutPanel Orientation="Horizontal">
+                    <avalonDock:LayoutDocumentPane />
+                    <avalonDock:LayoutAnchorablePane DockWidth="260" />
+                </avalonDock:LayoutPanel>
+                <avalonDock:LayoutAnchorablePane DockHeight="180" />
+            </avalonDock:LayoutPanel>
+        </avalonDock:LayoutRoot>
+    </avalonDock:DockingManager>
+</UserControl>
