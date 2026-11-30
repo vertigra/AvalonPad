@@ -126,7 +126,9 @@ public partial class App : Application
                 // Сервис управления панелями (Toolbox)
                 services.AddSingleton<IToolboxService, ToolboxService>();
 
-                // Фабрика для создания документов через DI (вместо new EditorTabViewModel())
+                // Специализированная фабрика редактора: создаёт документы через
+                // DocumentCatalog (единый путь с восстановлением workspace),
+                // сама только настраивает экземпляр
                 services.AddSingleton<IEditorTabViewModelFactory, EditorTabViewModelFactory>();
 
                 // Каталог документов: какие типы восстанавливать из workspace.json

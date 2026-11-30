@@ -35,4 +35,11 @@ public sealed class DocumentCatalog : IDocumentCatalog
     /// <summary>Создать документ по имени типа из workspace.json. null — тип неизвестен.</summary>
     public AvalonDocumentViewModel? Create(string documentTypeName) =>
         mFactories.TryGetValue(documentTypeName, out var factory) ? factory() : null;
+
+    /// <summary>
+    /// Создать документ заданного типа через DI — единый путь создания документов:
+    /// им же пользуются пункты меню и специализированные фабрики приложений.
+    /// </summary>
+    public TDocument Create<TDocument>() where TDocument : AvalonDocumentViewModel =>
+        mServices.GetRequiredService<TDocument>();
 }

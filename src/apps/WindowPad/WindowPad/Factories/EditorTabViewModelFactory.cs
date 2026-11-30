@@ -1,26 +1,18 @@
 using WindowPad.ViewModels;
-using Microsoft.Extensions.DependencyInjection;
+using AvalonPad.Core.Services;
 using System;
 
 namespace WindowPad.Factories;
 
 /// <summary>
-/// Фабрика для создания экземпляров EditorTabViewModel через DI.
-///
-/// Зачем нужна:
-/// EditorTabViewModel — transient-объект (каждый документ — новый экземпляр),
-/// но при этом может иметь зависимости в конструкторе (например, логирование,
-/// диспетчер команд, медиатор). Чтобы не вызывать new EditorTabViewModel()
-/// напрямую из MainViewModel (что нарушает DI), фабрика инкапсулирует создание.
+/// Специализированная фабрика EditorTabViewModel — настраивает экземпляр
+/// (заголовок, содержимое, загрузка файла). Само создание документов идёт
+/// через DocumentCatalog (фабрика DI) — единый путь с восстановлением
+/// workspace: внутри это тот же Create&lt;EditorTabViewModel&gt;().
 ///
 /// Регистрация в DI:
-///   services.AddSingleton<IEditorTabViewModelFactory, EditorTabViewModelFactory>();
-///   services.AddTransient<EditorTabViewModel>();
-///
-/// Использование:
-///   var doc = _factory.Create();
-///   _factory.CreateNew("Документ 1", "Содержимое...");
-///   _factory.CreateFromFile(filePath);
+///   services.AddSingleton&lt;IEditorTabViewModelFactory, EditorTabViewModelFactory&gt;();
+///   services.AddTransient&lt;EditorTabViewModel&gt;();
 /// </summary>
 public interface IEditorTabViewModelFactory
 {
@@ -36,16 +28,16 @@ public interface IEditorTabViewModelFactory
 
 public sealed class EditorTabViewModelFactory : IEditorTabViewModelFactory
 {
-    private readonly IServiceProvider mServices;
+    private readonly IDocumentCatalog mDocumentCatalog;
 
-    public EditorTabViewModelFactory(IServiceProvider services)
+    public EditorTabViewModelFactory(IDocumentCatalog documentCatalog)
     {
-        mServices = services;
+        mDocumentCatalog = documentCatalog;
     }
 
     public EditorTabViewModel CreateNew(string title, string content)
     {
-        var doc = mServices.GetRequiredService<EditorTabViewModel>();
+        var doc = mDocumentCatalog.Create<EditorTabViewModel>();
         doc.Title = title;
         doc.Content = content;
         doc.IsModified = false;
@@ -55,7 +47,7 @@ public sealed class EditorTabViewModelFactory : IEditorTabViewModelFactory
 
     public EditorTabViewModel CreateFromFile(string filePath)
     {
-        EditorTabViewModel doc = mServices.GetRequiredService<EditorTabViewModel>();
+        EditorTabViewModel doc = mDocumentCatalog.Create<EditorTabViewModel>();
         doc.LoadFile(filePath);
 
         return doc;

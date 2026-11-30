@@ -25,6 +25,7 @@ public sealed partial class MainViewModel : MainViewModelBase
     private readonly IToolboxService mToolboxService;
     private readonly ILogService<MainViewModel> mLogService;
     private readonly IDialogService mDialogService;
+    private readonly IDocumentCatalog mDocumentCatalog;
 
     public MainViewModel(
         IToolboxService toolboxService,
@@ -36,7 +37,8 @@ public sealed partial class MainViewModel : MainViewModelBase
         IEditorTabViewModelFactory editorFactory,
         IFileService fileService,
         IDialogService dialogService,
-        ILogService<MainViewModel> typedLogService)
+        ILogService<MainViewModel> typedLogService,
+        IDocumentCatalog documentCatalog)
         : base(toolboxService, themeService, dockWindowService, persistenceService, logService, messenger)
     {
         mEditorFactory = editorFactory;
@@ -45,6 +47,7 @@ public sealed partial class MainViewModel : MainViewModelBase
         mToolboxService = toolboxService;
         mLogService = typedLogService;
         mDialogService = dialogService;
+        mDocumentCatalog = documentCatalog;
 
         // Панели AdamPad (до восстановления workspace)
         RegisterTools(typeof(PropertiesToolboxViewModel), typeof(OutputToolboxViewModel));
@@ -53,7 +56,7 @@ public sealed partial class MainViewModel : MainViewModelBase
         FileMenuItems.Add(new MenuItemViewModel("Новый документ", NewDocumentCommand, "Ctrl+N"));
         FileMenuItems.Add(new MenuItemViewModel("Открыть файл...", OpenFileCommand, "Ctrl+O"));
         // Базовый тип документа из Shell (окно браузера) — приложение подключает
-        // его как готовый: пункт меню, фабрика в каталоге, DataTemplate в App.xaml
+        // его как готовый: пункт меню, регистрация в DI + каталоге, DataTemplate
         FileMenuItems.Add(new MenuItemViewModel("Новая вкладка браузера", OpenBrowserTabCommand, "Ctrl+T"));
         AppendStandardFileItems();
 
@@ -119,11 +122,13 @@ public sealed partial class MainViewModel : MainViewModelBase
     /// <summary>
     /// Открыть вкладку базового документа-браузера (Shell). url — необязательная
     /// стартовая страница; из меню вызывается без параметра.
+    /// Документ создаётся через каталог (фабрика DI), как и при восстановлении
+    /// workspace — единый путь, никакого new в коде приложения.
     /// </summary>
     [RelayCommand]
     private void OpenBrowserTab(string? url)
     {
-        BrowserDocumentViewModel doc = new();
+        BrowserDocumentViewModel doc = mDocumentCatalog.Create<BrowserDocumentViewModel>();
 
         // Приложение настраивает базовый тип под себя: своя стартовая страница
         if (!string.IsNullOrWhiteSpace(url))
