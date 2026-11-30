@@ -1,60 +1,64 @@
 using AvalonPad.Core.AvalonDock.Services;
-using AvalonPad.Core.Models;
 using AvalonPad.Core.Services;
-using AdamPad.Factories;
+using AvalonPad.Shell.Services;
 using AvalonPad.Shell.ViewModels;
-using AdamPad.ViewModels;
+using AdamPad.Factories;
 using CommunityToolkit.Mvvm.Input;
+using CommunityToolkit.Mvvm.Messaging;
 using System;
-using System.Collections.Generic;
 using System.Linq;
 
-namespace AdamPad;
+namespace AdamPad.ViewModels;
 
 /// <summary>
-/// Модуль прототипа AvalonPad: приложение с текстовым редактором.
-/// Всё знание о конкретных документах и командах — здесь, Shell работает только с контрактом.
+/// Главная ViewModel AdamPad — своя для приложения, наследует базу оболочки.
+/// Здесь всё знание о содержимом AdamPad: панели, пункты меню, команды
+/// редактора. Раньше это раздавалось оболочке через IAppModule — теперь
+/// Shell вызывает этот класс напрямую через DI (наследование вместо контракта).
 /// </summary>
-public sealed partial class AdamPadModule : IAppModule
+public sealed partial class MainViewModel : MainViewModelBase
 {
     private readonly IEditorTabViewModelFactory mEditorFactory;
     private readonly IFileService mFileService;
     private readonly IDockWindowService mDockWindowService;
     private readonly IToolboxService mToolboxService;
-    private readonly ILogService<AdamPadModule> mLogService;
+    private readonly ILogService<MainViewModel> mLogService;
     private readonly IDialogService mDialogService;
 
-    public AdamPadModule(
+    public MainViewModel(
+        IToolboxService toolboxService,
+        IThemeService themeService,
+        IDockWindowService dockWindowService,
+        IPersistenceService persistenceService,
+        ILogService<MainViewModelBase> logService,
+        IMessenger messenger,
         IEditorTabViewModelFactory editorFactory,
         IFileService fileService,
-        IDockWindowService dockWindowService,
-        IToolboxService toolboxService,
-        ILogService<AdamPadModule> logService,
-        IDialogService dialogService)
+        IDialogService dialogService,
+        ILogService<MainViewModel> typedLogService)
+        : base(toolboxService, themeService, dockWindowService, persistenceService, logService, messenger)
     {
         mEditorFactory = editorFactory;
         mFileService = fileService;
         mDockWindowService = dockWindowService;
         mToolboxService = toolboxService;
-        mLogService = logService;
+        mLogService = typedLogService;
         mDialogService = dialogService;
+
+        // Панели AdamPad (до восстановления workspace)
+        RegisterTools(typeof(PropertiesToolboxViewModel), typeof(OutputToolboxViewModel));
+
+        // Файл: пункты приложения, затем стандартные пункты Shell
+        FileMenuItems.Add(new MenuItemViewModel("Новый документ", NewDocumentCommand, "Ctrl+N"));
+        FileMenuItems.Add(new MenuItemViewModel("Открыть файл...", OpenFileCommand, "Ctrl+O"));
+        AppendStandardFileItems();
+
+        // Панели инструментов
+        ToolsMenuItems.Add(new MenuItemViewModel("Свойства", TogglePropertiesCommand));
+        ToolsMenuItems.Add(new MenuItemViewModel("Вывод", ToggleOutputCommand));
     }
 
-    public string AppTitle => "AdamPad";
-
-    public IEnumerable<ToolRegistration> Tools =>
-    [
-        new(typeof(PropertiesToolboxViewModel)),
-        new(typeof(OutputToolboxViewModel)),
-    ];
-
-    public IEnumerable<MenuRegistration> MenuItems =>
-    [
-        new("Новый документ", NewDocumentCommand, "Ctrl+N", "Файл"),
-        new("Открыть файл...", OpenFileCommand, "Ctrl+O", "Файл"),
-        new("Свойства", TogglePropertiesCommand, ParentHeader: "Панели инструментов"),
-        new("Вывод", ToggleOutputCommand, ParentHeader: "Панели инструментов"),
-    ];
+    public override string AppTitle => "AdamPad";
 
     [RelayCommand]
     private void NewDocument()
@@ -75,7 +79,7 @@ public sealed partial class AdamPadModule : IAppModule
         if (path is null)
             return;
 
-        // 1. Ищем среди открытых документов, приводя к EditorTabViewModel
+        // Ищем среди открытых документов, приводя к EditorTabViewModel
         var existing = mDockWindowService.Documents.OfType<EditorTabViewModel>().FirstOrDefault(d => d.FilePath == path);
 
         if (existing != null)

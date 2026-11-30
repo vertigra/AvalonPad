@@ -8,26 +8,32 @@
              ShutdownMode="OnMainWindowClose">
 
     <Application.Resources>
-        <!-- Глобальные DataTemplates: связывают ViewModel с их View.
-             AvalonDock (и любой другой ItemsControl) автоматически
-             применит этот шаблон, когда встретит EditorTabViewModel
-             в DocumentsSource или PropertiesToolbox в AnchorablesSource. -->
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <!-- Общие стили меню Shell (ShellMenuItemStyle) для собственного окна приложения -->
+                <ResourceDictionary Source="pack://application:,,,/AvalonPad.Shell;component/Themes/ShellStyles.xaml" />
+            </ResourceDictionary.MergedDictionaries>
 
-        <DataTemplate DataType="{x:Type vm:EditorTabViewModel}">
-            <views:EditorTabView />
-        </DataTemplate>
+            <!-- Глобальные DataTemplates: связывают ViewModel с их View.
+                 AvalonDock (и любой другой ItemsControl) автоматически
+                 применит этот шаблон, когда встретит EditorTabViewModel
+                 в DocumentsSource или PropertiesToolbox в AnchorablesSource. -->
 
-        <DataTemplate DataType="{x:Type shellvm:PropertiesToolboxViewModel}">
-            <shellviews:PropertiesToolView />
-        </DataTemplate>
+            <DataTemplate DataType="{x:Type vm:EditorTabViewModel}">
+                <views:EditorTabView />
+            </DataTemplate>
 
-        <DataTemplate DataType="{x:Type shellvm:OutputToolboxViewModel}">
-            <shellviews:OutputToolView />
-        </DataTemplate>
+            <DataTemplate DataType="{x:Type shellvm:PropertiesToolboxViewModel}">
+                <shellviews:PropertiesToolView />
+            </DataTemplate>
 
-        <DataTemplate DataType="{x:Type shellvm:SettingsViewModel}">
-            <shellviews:SettingsView />
-        </DataTemplate>
+            <DataTemplate DataType="{x:Type shellvm:OutputToolboxViewModel}">
+                <shellviews:OutputToolView />
+            </DataTemplate>
 
+            <DataTemplate DataType="{x:Type shellvm:SettingsViewModel}">
+                <shellviews:SettingsView />
+            </DataTemplate>
+        </ResourceDictionary>
     </Application.Resources>
 </Application>

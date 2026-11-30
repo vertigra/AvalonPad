@@ -8,8 +8,6 @@ using AdamPad.Services;
 using AvalonPad.Shell.Extensions;
 using AvalonPad.Shell.Services;
 using AvalonPad.Shell.ViewModels;
-using AvalonPad.Shell.Views;
-using AdamPad.ViewModels;
 using CommunityToolkit.Mvvm.Messaging;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
@@ -134,9 +132,6 @@ public partial class App : Application
                 // (PersistenceService конкретных типов не знает)
                 services.AddSingleton<IDocumentCatalog, DocumentCatalog>();
 
-                // Контракт модуля: Shell знает только интерфейс IAppModule
-                services.AddSingleton<IAppModule, AdamPadModule>();
-
                 // Сервис по управлению документами
                 services.AddSingleton<IDockWindowService, DockWindowService>();
 
@@ -144,16 +139,14 @@ public partial class App : Application
                 services.AddTransient<EditorTabViewModel>();
 
                 services.AddSingleton<SettingsViewModel>();
-                
+
                 // --- Панели (один экземпляр на всё приложение) ---
                 services.AddSingleton<PropertiesToolboxViewModel>();
                 services.AddSingleton<OutputToolboxViewModel>();
 
-                // --- Главная ViewModel ---
-                services.AddSingleton<MainViewModel>();
-
-                // --- Главное окно ---
-                services.AddSingleton<MainWindow>();
+                // --- Главная ViewModel и главное окно — свои у приложения ---
+                services.AddSingleton<AdamPad.ViewModels.MainViewModel>();
+                services.AddSingleton<AdamPad.Views.MainView>();
             })
             .UseSerilog()
             .Build();
@@ -169,7 +162,7 @@ public partial class App : Application
         // если в workspace.json не было сохранённой вкладки настроек.
         _ = mHost.Services.GetRequiredService<SettingsViewModel>();
 
-        MainWindow window = mHost.Services.GetRequiredService<MainWindow>();
+        Views.MainView window = mHost.Services.GetRequiredService<Views.MainView>();
         window.Show();
 
         base.OnStartup(e);
