@@ -1,5 +1,4 @@
 using AvalonPad.Core.Models;
-using CommunityToolkit.Mvvm.ComponentModel;
 
 namespace AdamPad.Core.Models;
 
