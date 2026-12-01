@@ -33,6 +33,12 @@
                 <shellviews:PropertiesToolView />
             </DataTemplate>
 
+            <!-- Панель «Свойства» AdamPad — наследник базовой панели Shell:
+                 строки отражения базы + предметные строки приложения; вид общий -->
+            <DataTemplate DataType="{x:Type vm:AdamPadPropertiesToolboxViewModel}">
+                <shellviews:PropertiesToolView />
+            </DataTemplate>
+
             <DataTemplate DataType="{x:Type shellvm:OutputToolboxViewModel}">
                 <shellviews:OutputToolView />
             </DataTemplate>

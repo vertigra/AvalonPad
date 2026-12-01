@@ -27,6 +27,11 @@ public enum PropertyEditorKind
 /// System.ComponentModel: [Browsable(false)] — скрыть, [ReadOnly(true)] —
 /// запретить правку, [DisplayName]/[Description] — подпись и подсказка.
 ///
+/// Второй вариант строки — вычисляемая (конструктор от делегата значения,
+/// без PropertyInfo): её добавляют наследники панели для своих предметных
+/// строк (счётчики, агрегаты, константы приложения). Всегда «только чтение»,
+/// значение пересчитывается при каждом PropertyChanged документа.
+///
 /// Запись значения — прямая через PropertyInfo: она поднимает
 /// PropertyChanged документа, поэтому все виды документа реагируют как на
 /// обычное изменение свойства. Некорректный ввод игнорируется, отображение
@@ -34,13 +39,15 @@ public enum PropertyEditorKind
 /// </summary>
 public sealed partial class PropertyItemViewModel : ObservableObject
 {
-    private readonly object mOwner;
-    private readonly PropertyInfo mProperty;
+    private readonly object? mOwner;
+    private readonly PropertyInfo? mProperty;
+    private readonly Func<object?>? mValueGetter;
 
     public PropertyItemViewModel(object owner, PropertyInfo property)
     {
         mOwner = owner;
         mProperty = property;
+        mValueGetter = null;
 
         DisplayName = property.GetCustomAttribute<DisplayNameAttribute>()?.DisplayName ?? property.Name;
         Description = property.GetCustomAttribute<DescriptionAttribute>()?.Description ?? string.Empty;
@@ -62,6 +69,30 @@ public sealed partial class PropertyItemViewModel : ObservableObject
             Type underlying = Nullable.GetUnderlyingType(property.PropertyType) ?? property.PropertyType;
             EditorKind = underlying == typeof(bool) ? PropertyEditorKind.Boolean : PropertyEditorKind.Text;
         }
+    }
+
+    /// <summary>
+    /// Вычисляемая строка без привязки к свойству объекта: значение отдаёт
+    /// делегат. Для панелей-наследников, добавляющих свои предметные строки
+    /// (счётчики, агрегаты, константы) — свойствах документа такие значения
+    /// быть не обязаны. Всегда «только чтение»; обновляется вместе с
+    /// остальными строками при PropertyChanged документа.
+    /// </summary>
+    /// <param name="displayName">Подпись строки в панели.</param>
+    /// <param name="value">Делегат значения (вызывается при каждом обновлении панели).</param>
+    /// <param name="typeName">Имя типа значения для подсказки, например «int».</param>
+    public PropertyItemViewModel(string displayName, Func<object?> value, string typeName)
+    {
+        mOwner = null;
+        mProperty = null;
+        mValueGetter = value;
+
+        DisplayName = displayName;
+        Description = string.Empty;
+        TypeName = typeName;
+        IsEditable = false;
+        Hint = typeName;
+        EditorKind = PropertyEditorKind.ReadOnly;
     }
 
     /// <summary>Имя свойства (или [DisplayName]).</summary>
@@ -89,7 +120,7 @@ public sealed partial class PropertyItemViewModel : ObservableObject
         {
             try
             {
-                return mProperty.GetValue(mOwner);
+                return mProperty is not null ? mProperty.GetValue(mOwner) : mValueGetter!();
             }
             catch (Exception)
             {
@@ -137,7 +168,8 @@ public sealed partial class PropertyItemViewModel : ObservableObject
 
     private bool TryWrite(object? raw)
     {
-        if (!IsEditable)
+        // Вычисляемая строка (mProperty == null) не правится по определению
+        if (!IsEditable || mProperty is null)
             return false;
 
         try

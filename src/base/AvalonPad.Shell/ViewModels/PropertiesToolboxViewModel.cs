@@ -19,8 +19,14 @@ namespace AvalonPad.Shell.ViewModels;
 /// [ReadOnly(true)], тип — строка/число/bool). Следит за ActiveDocument
 /// через IDockWindowService; значения обновляются при каждом PropertyChanged
 /// активного документа.
+///
+/// Точка расширения для приложений — наследник: переопределяет
+/// BuildPropertyRows, вызывает базу и добавляет поверх строки отражения
+/// свои предметные строки (константы, вычисляемые значения — см.
+/// PropertyItemViewModel(имя, делегат, тип)). Пример —
+/// AdamPadPropertiesToolboxViewModel.
 /// </summary>
-public sealed partial class PropertiesToolboxViewModel : BaseToolboxViewModel
+public partial class PropertiesToolboxViewModel : BaseToolboxViewModel
 {
     private readonly IDockWindowService mDockWindowService;
     private AvalonDocumentViewModel? mTrackedDocument;
@@ -71,6 +77,20 @@ public sealed partial class PropertiesToolboxViewModel : BaseToolboxViewModel
         SelectedObjectName = document.Title;
         HasDocument = true;
 
+        BuildPropertyRows(document);
+
+        document.PropertyChanged += OnDocumentPropertyChanged;
+    }
+
+    /// <summary>
+    /// Построить строки панели для активного документа. База добавляет строки
+    /// отражения по публичным свойствам документа; наследник приложения может
+    /// переопределить метод, вызвать базу и добавить свои предметные строки
+    /// через Properties.Add — они обновляются вместе с остальными при каждом
+    /// PropertyChanged документа.
+    /// </summary>
+    protected virtual void BuildPropertyRows(AvalonDocumentViewModel document)
+    {
         // Отражение по публичным свойствам: показываем только «простые» типы —
         // сервисы, команды и коллекции в панель не попадают. Какие из них
         // скрывать совсем ([Browsable(false)]) и запрещать к правке
@@ -83,8 +103,6 @@ public sealed partial class PropertiesToolboxViewModel : BaseToolboxViewModel
 
         foreach (PropertyInfo property in items)
             Properties.Add(new PropertyItemViewModel(document, property));
-
-        document.PropertyChanged += OnDocumentPropertyChanged;
     }
 
     private static bool IsDisplayable(PropertyInfo property)

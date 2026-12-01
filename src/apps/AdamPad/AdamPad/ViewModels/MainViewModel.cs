@@ -49,8 +49,9 @@ public sealed partial class MainViewModel : MainViewModelBase
         mDialogService = dialogService;
         mDocumentCatalog = documentCatalog;
 
-        // Панели AdamPad (до восстановления workspace)
-        RegisterTools(typeof(PropertiesToolboxViewModel), typeof(OutputToolboxViewModel));
+        // Панели AdamPad (до восстановления workspace): «Свойства» — свой
+        // наследник базовой панели Shell с предметными строками приложения
+        RegisterTools(typeof(AdamPadPropertiesToolboxViewModel), typeof(OutputToolboxViewModel));
 
         // Файл: пункты приложения, затем стандартные пункты Shell
         FileMenuItems.Add(new MenuItemViewModel("Новый документ", NewDocumentCommand, "Ctrl+N"));
@@ -114,7 +115,7 @@ public sealed partial class MainViewModel : MainViewModelBase
     }
 
     [RelayCommand]
-    private void ToggleProperties() => mToolboxService.Toggle<PropertiesToolboxViewModel>();
+    private void ToggleProperties() => mToolboxService.Toggle<AdamPadPropertiesToolboxViewModel>();
 
     [RelayCommand]
     private void ToggleOutput() => mToolboxService.Toggle<OutputToolboxViewModel>();

@@ -145,7 +145,10 @@ public partial class App : Application
                 services.AddSingleton<SettingsViewModel>();
 
                 // --- Панели (один экземпляр на всё приложение) ---
-                services.AddSingleton<PropertiesToolboxViewModel>();
+                // «Свойства» — свой наследник базовой панели Shell с
+                // предметными строками AdamPad (константа приложения,
+                // счётчики редактора); базовую панель не регистрируем
+                services.AddSingleton<AdamPad.ViewModels.AdamPadPropertiesToolboxViewModel>();
                 services.AddSingleton<OutputToolboxViewModel>();
 
                 // --- Главная ViewModel и главное окно — свои у приложения ---
