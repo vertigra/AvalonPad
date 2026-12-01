@@ -23,8 +23,7 @@ namespace AdamPad.ViewModels;
 /// </summary>
 public sealed class AdamPadPropertiesToolboxViewModel : PropertiesToolboxViewModel
 {
-    public AdamPadPropertiesToolboxViewModel(IDockWindowService dockWindowService)
-        : base(dockWindowService)
+    public AdamPadPropertiesToolboxViewModel(IDockWindowService dockWindowService): base(dockWindowService)
     {
     }
 
@@ -47,12 +46,9 @@ public sealed class AdamPadPropertiesToolboxViewModel : PropertiesToolboxViewMod
         // свойств нет, а логика принадлежит приложению, а не Shell
         if (document is EditorTabViewModel editor)
         {
-            Properties.Add(new PropertyItemViewModel(
-                "Символов", () => editor.Content.Length.ToString("N0"), "int"));
-            Properties.Add(new PropertyItemViewModel(
-                "Слов", () => CountWords(editor.Content).ToString("N0"), "int"));
-            Properties.Add(new PropertyItemViewModel(
-                "Строк", () => CountLines(editor.Content).ToString("N0"), "int"));
+            Properties.Add(new PropertyItemViewModel("Символов", () => editor.Content.Length.ToString("N0"), "int"));
+            Properties.Add(new PropertyItemViewModel("Слов", () => CountWords(editor.Content).ToString("N0"), "int"));
+            Properties.Add(new PropertyItemViewModel("Строк", () => CountLines(editor.Content).ToString("N0"), "int"));
         }
 
         // Другим типам документов свои строки добавляет такой же if —
@@ -60,9 +56,7 @@ public sealed class AdamPadPropertiesToolboxViewModel : PropertiesToolboxViewMod
     }
 
     /// <summary>Слова — непустые сегменты, разделённые пробельными символами.</summary>
-    private static int CountWords(string text) => string.IsNullOrWhiteSpace(text)
-        ? 0
-        : text.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries).Length;
+    private static int CountWords(string text) => string.IsNullOrWhiteSpace(text) ? 0 : text.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries).Length;
 
     /// <summary>Строки по переносам; пустой текст — 0 строк.</summary>
     private static int CountLines(string text)

@@ -62,7 +62,7 @@
                                        TextTrimming="CharacterEllipsis"
                                        VerticalAlignment="Center"
                                        ToolTip="{Binding Hint}" />
-                            <ContentControl Grid.Column="1" Focusable="False">
+                            <ContentControl Grid.Column="1" Focusable="False" Content="{Binding}">
                                 <ContentControl.Style>
                                     <Style TargetType="ContentControl">
                                         <Setter Property="Template">

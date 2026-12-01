@@ -29,6 +29,7 @@ public sealed partial class EditorTabViewModel : BaseDocumentViewModel, IPersist
     }
 
     /// <summary>Содержимое документа. Правится и в редакторе, и в панели свойств.</summary>
+    [Browsable(false)]
     [ObservableProperty]
     public partial string Content { get; set; } = string.Empty;
 
