@@ -1,5 +1,6 @@
 using AvalonPad.Core.AvalonDock.Model;
 using AvalonPad.Core.AvalonDock.ViewModels;
+using AvalonPad.Shell.Services;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using System;
@@ -21,21 +22,27 @@ namespace AvalonPad.Shell.ViewModels;
 /// workspace.json в поле Content и восстанавливается при запуске).
 ///
 /// Управление веб-контролом — через мост IBrowserNavigator: VM не знает
-/// про WebView2, вид (BrowserView) подставляет себя в Navigator.
+/// про WebView2. Мост — transient-сервис WebView2Navigator (п. 6.8 в
+/// docs/architecture.md): контейнер выдаёт его вместе с VM, конструктор
+/// принимает его параметром; вид привязывает мост к своему контролу.
 /// </summary>
 public partial class BrowserDocumentViewModel : AvalonDocumentViewModel, IPersistableDocument
 {
     /// <summary>Домашняя страница новой вкладки по умолчанию.</summary>
     public const string DefaultHomeUrl = "https://www.bing.com";
 
-    private IBrowserNavigator? mNavigator;
-
-    public BrowserDocumentViewModel()
+    public BrowserDocumentViewModel(WebView2Navigator navigator)
     {
         Title = "Новая вкладка";
         ToolTip = DefaultHomeUrl;
         Url = DefaultHomeUrl;
         AddressText = DefaultHomeUrl;
+
+        // Мост выдаётся контейнером вместе с VM (transient, п. 6.8) и
+        // связывается с ней сразу; вид найдёт его через Navigator и
+        // привяжет к своему контролу в Loaded.
+        Navigator = navigator;
+        navigator.SetViewModel(this);
     }
 
     /// <summary>
@@ -46,22 +53,12 @@ public partial class BrowserDocumentViewModel : AvalonDocumentViewModel, IPersis
     public string HomeUrl { get; set; } = DefaultHomeUrl;
 
     /// <summary>
-    /// Мост к веб-контролу. Устанавливается BrowserView после инициализации
-    /// WebView2; до этого команды навигации недоступны.
+    /// Мост к веб-контролу. Выдаётся контейнером вместе с VM (transient-сервис
+    /// WebView2Navigator, п. 6.8); вид привязывает его к своему контролу в
+    /// Loaded. До привязки контрола команды навигации безопасно ничего
+    /// не делают (no-op в мосте).
     /// </summary>
-    public IBrowserNavigator? Navigator
-    {
-        get => mNavigator;
-        set
-        {
-            if (SetProperty(ref mNavigator, value))
-            {
-                GoBackCommand.NotifyCanExecuteChanged();
-                GoForwardCommand.NotifyCanExecuteChanged();
-                ReloadCommand.NotifyCanExecuteChanged();
-            }
-        }
-    }
+    public IBrowserNavigator Navigator { get; }
 
     /// <summary>Текущий адрес страницы (синхронизируется видом из WebView2).
     /// Правка через панель не выполняет навигацию — переход в адресной строке вкладки.</summary>
@@ -101,17 +98,14 @@ public partial class BrowserDocumentViewModel : AvalonDocumentViewModel, IPersis
 
     /// <summary>
     /// Начальная навигация вкладки: восстановленный Url или HomeUrl.
-    /// Вызывается BrowserView после инициализации WebView2. Повторно
+    /// Вызывается мостом после инициализации WebView2. Повторно
     /// пересозданный вид не перезагружает страницу, если контрол уже на ней.
     /// </summary>
     public void BeginNavigation()
     {
-        if (mNavigator is null)
-            return;
-
         string target = string.IsNullOrWhiteSpace(Url) ? HomeUrl : Url;
 
-        if (string.Equals(mNavigator.CurrentUrl, target, StringComparison.Ordinal))
+        if (string.Equals(Navigator.CurrentUrl, target, StringComparison.Ordinal))
             return;
 
         AddressText = target;
@@ -146,20 +140,20 @@ public partial class BrowserDocumentViewModel : AvalonDocumentViewModel, IPersis
     [RelayCommand]
     private void Go() => NavigateTo(AddressText);
 
-    [RelayCommand(CanExecute = nameof(HasNavigator))]
+    [RelayCommand]
     private void GoHome() => NavigateTo(HomeUrl);
 
     [RelayCommand(CanExecute = nameof(CanGoBackInternal))]
-    private void GoBack() => mNavigator?.GoBack();
+    private void GoBack() => Navigator.GoBack();
 
     [RelayCommand(CanExecute = nameof(CanGoForwardInternal))]
-    private void GoForward() => mNavigator?.GoForward();
+    private void GoForward() => Navigator.GoForward();
 
-    [RelayCommand(CanExecute = nameof(HasNavigator))]
-    private void Reload() => mNavigator?.Reload();
+    [RelayCommand]
+    private void Reload() => Navigator.Reload();
 
     [RelayCommand(CanExecute = nameof(IsLoadingInternal))]
-    private void Stop() => mNavigator?.Stop();
+    private void Stop() => Navigator.Stop();
 
     [RelayCommand]
     private void OpenExternal()
@@ -182,15 +176,14 @@ public partial class BrowserDocumentViewModel : AvalonDocumentViewModel, IPersis
 
     // --- CanExecute ---
 
-    private bool HasNavigator() => mNavigator is not null;
-    private bool CanGoBackInternal() => mNavigator is not null && CanGoBack;
-    private bool CanGoForwardInternal() => mNavigator is not null && CanGoForward;
+    private bool CanGoBackInternal() => CanGoBack;
+    private bool CanGoForwardInternal() => CanGoForward;
     private bool IsLoadingInternal() => IsLoading;
 
     /// <summary>Навигация с поправкой ввода: без схемы — добавить https://.</summary>
     private void NavigateTo(string? url)
     {
-        if (mNavigator is null || string.IsNullOrWhiteSpace(url))
+        if (string.IsNullOrWhiteSpace(url))
             return;
 
         string trimmed = url.Trim();
@@ -201,7 +194,7 @@ public partial class BrowserDocumentViewModel : AvalonDocumentViewModel, IPersis
             trimmed = $"{Uri.UriSchemeHttps}://{trimmed}";
         }
 
-        mNavigator.Navigate(trimmed);
+        Navigator.Navigate(trimmed);
     }
 
     // --- IPersistableDocument: вкладка восстанавливается со своим URL ---

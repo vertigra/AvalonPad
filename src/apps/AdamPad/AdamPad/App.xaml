@@ -33,9 +33,9 @@
 
             <!-- Вкладка браузера AdamPad — наследник базового документа-браузера
                  (п. 6.7): тип наследника VM указывает на собственный вид
-                 приложения. Разметка своя, мост WebView2 — общий адаптер Shell
-                 (WebView2Navigator). Вернуть базовую разметку — заменить вид
-                 в шаблоне на shellviews:BrowserView: биндинги совпадают. -->
+                 приложения. Разметка своя, мост WebView2 — общий сервис Shell
+                 (WebView2Navigator, п. 6.8). Вернуть базовую разметку — заменить
+                 вид в шаблоне на shellviews:BrowserView: биндинги совпадают. -->
             <DataTemplate DataType="{x:Type vm:AdamPadBrowserDocumentViewModel}">
                 <views:AdamPadBrowserView />
             </DataTemplate>
