@@ -296,7 +296,9 @@ UserControl Shell через `x:Class` не имеет смысла: Content б�
 **Дополнение без наследования вида (слот).** Базовая панель и вид
 AdamPadPropertiesToolView отводят место под контент приложения:
 `PropertiesToolboxViewModel.ExtensionContent` (object) + `ContentPresenter`
-в разметке, сворачивающийся при пустом слоте. Наследник VM подставляет туда
+в разметке — без управления видимостью: пустой ContentPresenter ничего не
+рисует и не занимает места (Row Auto), отступы — забота контента.
+Наследник VM подставляет туда
 свою VM (`ExtensionContent = documentStats`), рендер — обычный DataTemplate
 приложения по её типу. Пример: `DocumentStatsViewModel` (символы/слова/строки
 активного редактора, живёт синглтоном и сам следит за ActiveDocument) —
