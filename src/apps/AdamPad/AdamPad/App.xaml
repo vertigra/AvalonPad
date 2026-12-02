@@ -24,9 +24,20 @@
             </DataTemplate>
 
             <!-- Базовый документ-браузер живёт в Shell (сценарий 6.1), но знание
-                 о виде документа — по-прежнему на стороне приложения. -->
+                 о виде документа — по-прежнему на стороне приложения.
+                 Шаблон базового типа остаётся для вкладок, восстановленных
+                 из workspace.json старых версий (п. 6.7). -->
             <DataTemplate DataType="{x:Type shellvm:BrowserDocumentViewModel}">
                 <shellviews:BrowserView />
+            </DataTemplate>
+
+            <!-- Вкладка браузера AdamPad — наследник базового документа-браузера
+                 (п. 6.7): тип наследника VM указывает на собственный вид
+                 приложения. Разметка своя, мост WebView2 — общий адаптер Shell
+                 (WebView2Navigator). Вернуть базовую разметку — заменить вид
+                 в шаблоне на shellviews:BrowserView: биндинги совпадают. -->
+            <DataTemplate DataType="{x:Type vm:AdamPadBrowserDocumentViewModel}">
+                <views:AdamPadBrowserView />
             </DataTemplate>
 
             <DataTemplate DataType="{x:Type shellvm:PropertiesToolboxViewModel}">

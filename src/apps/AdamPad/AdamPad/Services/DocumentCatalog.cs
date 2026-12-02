@@ -24,7 +24,12 @@ public sealed class DocumentCatalog : IDocumentCatalog
 
         Register(typeof(EditorTabViewModel).FullName!, () => mServices.GetRequiredService<EditorTabViewModel>());
         Register(typeof(SettingsViewModel).FullName!, () => mServices.GetRequiredService<SettingsViewModel>());
-        // Базовый документ-браузер из Shell: вкладка восстанавливается со своим URL
+        // Вкладка браузера AdamPad — наследник базового (п. 6.7): новые вкладки
+        // создаются этим типом, в workspace.json сохраняется его FullName
+        Register(typeof(AdamPadBrowserDocumentViewModel).FullName!, () => mServices.GetRequiredService<AdamPadBrowserDocumentViewModel>());
+        // Базовый тип оставлен для workspace.json старых версий: сохранённые
+        // вкладки браузера восстанавливаются как BrowserDocumentViewModel
+        // (рендер — базовый BrowserView из DataTemplate базового типа)
         Register(typeof(BrowserDocumentViewModel).FullName!, () => mServices.GetRequiredService<BrowserDocumentViewModel>());
     }
 

@@ -56,8 +56,8 @@ public sealed partial class MainViewModel : MainViewModelBase
         // Файл: пункты приложения, затем стандартные пункты Shell
         FileMenuItems.Add(new MenuItemViewModel("Новый документ", NewDocumentCommand, "Ctrl+N"));
         FileMenuItems.Add(new MenuItemViewModel("Открыть файл...", OpenFileCommand, "Ctrl+O"));
-        // Базовый тип документа из Shell (окно браузера) — приложение подключает
-        // его как готовый: пункт меню, регистрация в DI + каталоге, DataTemplate
+        // Своё приложение-браузер AdamPad — наследник базового типа Shell
+        // (п. 6.7): пункт меню, регистрация в DI + каталоге, DataTemplate
         FileMenuItems.Add(new MenuItemViewModel("Новая вкладка браузера", OpenBrowserTabCommand, "Ctrl+T"));
         AppendStandardFileItems();
 
@@ -121,28 +121,31 @@ public sealed partial class MainViewModel : MainViewModelBase
     private void ToggleOutput() => mToolboxService.Toggle<OutputToolboxViewModel>();
 
     /// <summary>
-    /// Открыть вкладку базового документа-браузера (Shell). url — необязательная
-    /// стартовая страница; из меню вызывается без параметра.
-    /// Документ создаётся через каталог (фабрика DI), как и при восстановлении
-    /// workspace — единый путь, никакого new в коде приложения.
+    /// Открыть вкладку браузера AdamPad (наследник базового
+    /// BrowserDocumentViewModel — п. 6.7). url — необязательная стартовая
+    /// страница; из меню вызывается без параметра. Документ создаётся через
+    /// каталог (фабрика DI), как и при восстановлении workspace — единый
+    /// путь, никакого new в коде приложения. Политика target="_blank"
+    /// (новая вкладка) живёт в самом наследнике — подписка в его
+    /// конструкторе, поэтому MainViewModel больше не подписывается.
     /// </summary>
     [RelayCommand]
     private void OpenBrowserTab(string? url)
     {
-        BrowserDocumentViewModel doc = mDocumentCatalog.Create<BrowserDocumentViewModel>();
+        AdamPadBrowserDocumentViewModel doc = mDocumentCatalog.Create<AdamPadBrowserDocumentViewModel>();
 
-        // Приложение настраивает базовый тип под себя: своя стартовая страница
+        // Приложение настраивает вкладку под себя: своя стартовая страница.
+        // Запрошенный адрес — и первый Url тоже: BeginNavigation ведёт на
+        // непустой Url, иначе вкладка ушла бы на стартовую базового типа
         if (!string.IsNullOrWhiteSpace(url))
+        {
             doc.HomeUrl = url;
-
-        // и решает, что делать с ссылками target="_blank" — открываем новой вкладкой
-        doc.OpenInNewTabRequested += OnBrowserOpenInNewTab;
+            doc.Url = url;
+        }
 
         mDockWindowService.OpenDocument(doc);
         mDockWindowService.ActivateDocument(doc);
 
         mLogService.LogInformation($"Открыта вкладка браузера: {doc.HomeUrl}");
     }
-
-    private void OnBrowserOpenInNewTab(object? sender, string url) => OpenBrowserTab(url);
 }

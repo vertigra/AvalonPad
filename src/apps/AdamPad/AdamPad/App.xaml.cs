@@ -140,6 +140,10 @@ public partial class App : Application
 
                 // --- Документы: каждый раз новый экземпляр (transient) ---
                 services.AddTransient<EditorTabViewModel>();
+                // Вкладка браузера AdamPad — наследник базового (п. 6.7): новые
+                // вкладки создаются этим типом; политика target="_blank" — в самом
+                // наследнике. Базовый тип оставлен для workspace.json старых версий
+                services.AddTransient<AdamPadBrowserDocumentViewModel>();
                 services.AddTransient<BrowserDocumentViewModel>();
 
                 services.AddSingleton<SettingsViewModel>();
