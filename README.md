@@ -59,7 +59,7 @@ WindowPad (WinExe) ─↗
 
 Требования: Windows 10/11, **.NET 10 SDK**.
 
-Для вкладки браузера нужен **WebView2 Runtime (Evergreen)** — системный компонент, обновляется через Windows Update (ставится вместе с Edge; проверка: «Параметры → Приложения → Microsoft Edge WebView2 Runtime»). Если Runtime отсутствует, вкладка браузера остаётся пустой — приложение не падает (инициализацию контрола прерывает адаптер `WebView2Navigator`). Пользовательские данные WebView2 по умолчанию пишутся в `<App>.exe.WebView2` рядом с exe.
+Для вкладки браузера нужен **WebView2 Runtime (Evergreen)** — системный компонент, обновляется через Windows Update (ставится вместе с Edge; проверка: «Параметры → Приложения → Microsoft Edge WebView2 Runtime»). Если Runtime отсутствует, вкладка браузера остаётся пустой — приложение не падает (инициализацию контрола прерывает сервис-мост `WebView2Navigator`). Пользовательские данные WebView2 по умолчанию пишутся в `<App>.exe.WebView2` рядом с exe.
 
 ```bash
 dotnet build AvalonPad.slnx
@@ -193,8 +193,8 @@ WPF-каркас, который приложения наследуют и ис
 |---|---|
 | `BrowserDocumentViewModel` | Переиспользуемая вкладка браузера: адресная строка (`AddressText`), история навигации, «во внешний браузер» (`OpenExternalCommand`), `HomeUrl` (по умолчанию `https://www.bing.com`). Наследует `AvalonDocumentViewModel` + `IPersistableDocument`: URL вкладки хранится в workspace.json (поле `Content`) и восстанавливается при запуске. VM не знает про WebView2 — управление контролом через мост `IBrowserNavigator` (свойство `Navigator`). Ссылки `target="_blank"` внешнее окно не открывают: событие `OpenInNewTabRequested` уходит приложению, и оно решает (AdamPad открывает новую вкладку — наследник, п. 6.7). Команды: `GoCommand` (Enter в адресной строке), `GoHomeCommand`, `GoBackCommand`, `GoForwardCommand`, `ReloadCommand`, `StopCommand`, `OpenExternalCommand`. Ввод без схемы дополняется `https://`. |
 | `IBrowserNavigator` | Контракт моста VM → контрол: `CurrentUrl`, `Navigate`, `GoBack`, `GoForward`, `Reload`, `Stop`. |
-| `WebView2Navigator` | Адаптер WebView2 ↔ VM: реализует `IBrowserNavigator` и транслирует события контрола в VM (заголовок страницы, фактический адрес, состояние загрузки, `NewWindowRequested` → `RaiseOpenInNewTab`). Предметных знаний нет, поэтому живёт в Shell и переиспользуется собственным видом приложения (AdamPadBrowserView) вместо копирования моста. При отсутствии Evergreen Runtime исключение `EnsureCoreWebView2Async` перехватывается: вкладка остаётся пустой, приложение не падает. |
-| `BrowserView` | UserControl с WebView2. Code-behind — три вызова: создать адаптер над контролом, подставить VM при смене DataContext (`SetViewModel`), инициализировать в `Loaded` (`InitializeAsync`). |
+| `WebView2Navigator` | Мост WebView2 ↔ VM (`AvalonPad.Shell.Services`): реализует `IBrowserNavigator` и транслирует события контрола в VM (заголовок страницы, фактический адрес, состояние загрузки, `NewWindowRequested` → `RaiseOpenInNewTab`). **Transient-сервис DI** (п. 6.8): контейнер выдаёт его вместе с VM — конструктор VM принимает мост параметром и сразу связывает пару, вид привязывает мост к своему контролу (`Attach` + `InitializeAsync` в `Loaded`); до привязки команды — безопасные no-op. При пересоздании вида AvalonDock `Attach` нового контрола перезапускает подписку на события, VM сохраняется. Предметных знаний нет, поэтому живёт в Shell и переиспользуется собственным видом приложения (AdamPadBrowserView) вместо копирования моста. При отсутствии Evergreen Runtime исключение `EnsureCoreWebView2Async` перехватывается: вкладка остаётся пустой, приложение не падает. |
+| `BrowserView` | UserControl с WebView2. Code-behind — один обработчик `Loaded`: находит мост у VM (`vm.Navigator`), привязывает к своему контролу (`Attach`) и инициализирует (`InitializeAsync`). |
 
 > AvalonDock может пересоздать вид вкладки (floating, перенос панели): страница перезагружается, состояние формы/скролла теряется. Для вкладки браузера это допустимо; `BeginNavigation` не переходит, если контрол уже на нужном URL.
 
@@ -231,7 +231,7 @@ WPF-каркас, который приложения наследуют и ис
 | `ViewModels/DocumentStatsViewModel.cs` | Сводка активного текстового документа (символы/слова/строки) — подставляется в слот `ExtensionContent` панели (п. 6.6). |
 | `Views/AdamPadPropertiesToolView` | Собственная разметка панели «Свойства» (полное переопределение вида, п. 6.6). |
 | `ViewModels/AdamPadBrowserDocumentViewModel.cs` | Наследник базового браузера: политика приложения внутри наследника — подписка на `OpenInNewTabRequested` в конструкторе (ссылка `target="_blank"` открывает новую вкладку того же типа через каталог; работает и для вкладок, восстановленных из workspace.json). |
-| `Views/AdamPadBrowserView` | Собственная разметка вкладки браузера (полное переопределение вида, п. 6.7); мост — общий адаптер `WebView2Navigator` Shell; контрол WebView2 обязан иметь `x:Name="WebView"`. |
+| `Views/AdamPadBrowserView` | Собственная разметка вкладки браузера (полное переопределение вида, п. 6.7); мост — общий transient-сервис `WebView2Navigator` Shell (наследник VM получает его от контейнера через `base(navigator)`, п. 6.8); контрол WebView2 обязан иметь `x:Name="WebView"`. |
 | `Services/DocumentCatalog.cs` | Регистрации: `EditorTabViewModel`, `SettingsViewModel`, `AdamPadBrowserDocumentViewModel` + базовый `BrowserDocumentViewModel` (последний — для workspace.json старых версий). |
 | `AdamPad.Core/Models/AdamPadSettings.cs` | Настройки приложения — наследник `AppSettings`. |
 
@@ -256,6 +256,7 @@ DataTemplates в `App.xaml` связывают VM с видами; шаблон 
 |---|---|---|
 | Общий тип документа без предметных знаний (браузер) | VM + View в Shell; приложение: DataTemplate + каталог + пункт меню | 6.1 |
 | Своя политика вкладки приложения | наследник VM Shell; политика — в конструкторе наследника | 6.7 |
+| Мост вида ↔ VM (нужен командам VM) | transient-сервис Shell в ctor базовой VM; вид привязывает свой контрол (`Attach`) | 6.8 |
 | Свои строки в панели «Свойства» | наследник VM панели, override `BuildPropertyRows` | 6.5 |
 | Дополнение разметки панели без наследования вида | слот `ExtensionContent` + DataTemplate по VM слота | 6.6 |
 | Полное переопределение вида | свой UserControl + DataTemplate по типу наследника VM | 6.6 |
@@ -334,7 +335,7 @@ MainViewModelBase.OnWindowLoaded(window) → PersistenceService.Restore(window)
 
 ## Документация
 
-- [docs/architecture.md](docs/architecture.md) — архитектура монорепы, правило «куда класть новый код», сценарии расширения (пп. 6.1–6.7), подводные камни, принятые решения.
+- [docs/architecture.md](docs/architecture.md) — архитектура монорепы, правило «куда класть новый код», сценарии расширения (пп. 6.1–6.8), подводные камни, принятые решения.
 - [docs/code-review.md](docs/code-review.md) — аудит кода (26.11.2026) с последующими статусами пунктов.
 
 ---
