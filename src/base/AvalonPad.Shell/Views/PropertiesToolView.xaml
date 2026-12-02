@@ -62,6 +62,10 @@
                                        TextTrimming="CharacterEllipsis"
                                        VerticalAlignment="Center"
                                        ToolTip="{Binding Hint}" />
+                            <!-- Content="{Binding}" обязателен: ContentTemplate
+                                 применяется к Content, и вложенный DataTemplate
+                                 берёт DataContext из него. Без этого Content=null
+                                 и все биндинги значений уходят в пустоту. -->
                             <ContentControl Grid.Column="1" Focusable="False" Content="{Binding}">
                                 <ContentControl.Style>
                                     <Style TargetType="ContentControl">
