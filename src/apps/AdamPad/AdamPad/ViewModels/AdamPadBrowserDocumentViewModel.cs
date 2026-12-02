@@ -32,9 +32,11 @@ public sealed class AdamPadBrowserDocumentViewModel : BrowserDocumentViewModel
     private readonly ILogService<AdamPadBrowserDocumentViewModel> mLogService;
 
     public AdamPadBrowserDocumentViewModel(
+        WebView2Navigator navigator,
         IDockWindowService dockWindowService,
         IDocumentCatalog documentCatalog,
         ILogService<AdamPadBrowserDocumentViewModel> logService)
+        : base(navigator)
     {
         mDockWindowService = dockWindowService;
         mDocumentCatalog = documentCatalog;

@@ -139,6 +139,9 @@ public partial class App : Application
                 services.AddSingleton<IDockWindowService, DockWindowService>();
 
                 // --- Документы: каждый раз новый экземпляр (transient) ---
+                // Мост WebView2 ↔ VM вкладки браузера — тоже transient: контейнер
+                // выдаёт его вместе с VM (п. 6.8), вид привязывает мост к контролу
+                services.AddTransient<WebView2Navigator>();
                 services.AddTransient<EditorTabViewModel>();
                 // Вкладка браузера AdamPad — наследник базового (п. 6.7): новые
                 // вкладки создаются этим типом; политика target="_blank" — в самом

@@ -11,7 +11,7 @@
          приложению — менять свободно, Shell не затрагивается; вернуть базовую —
          заменить вид в шаблоне на shellviews:BrowserView.
          Единственное условие: контрол WebView2 должен остаться с именем WebView —
-         code-behind передаёт его общему адаптеру Shell (WebView2Navigator). -->
+         code-behind привязывает его к сервису-мосту Shell (WebView2Navigator). -->
 
     <Grid>
         <Grid.RowDefinitions>
@@ -46,9 +46,9 @@
             </DockPanel>
         </Border>
 
-        <!-- Веб-содержимое. Инициализация и подписка на события — в code-behind
-             через общий адаптер Shell (WebView2Navigator); команды VM исполняются
-             через IBrowserNavigator. -->
+        <!-- Веб-содержимое. Инициализация и подписка на события — в сервисе-мосте
+             Shell (WebView2Navigator, transient, п. 6.8), который code-behind
+             привязывает к контролу; команды VM исполняются через IBrowserNavigator. -->
         <wv2:WebView2 x:Name="WebView" Grid.Row="1" />
     </Grid>
 </UserControl>
