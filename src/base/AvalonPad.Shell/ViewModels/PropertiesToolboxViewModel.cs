@@ -25,6 +25,11 @@ namespace AvalonPad.Shell.ViewModels;
 /// свои предметные строки (константы, вычисляемые значения — см.
 /// PropertyItemViewModel(имя, делегат, тип)). Пример —
 /// AdamPadPropertiesToolboxViewModel.
+///
+/// Разметка — отдельный уровень расширения: (1) слот ExtensionContent —
+/// наследник VM подставляет туда свою VM, базовый вид показывает её под
+/// таблицей через DataTemplate приложения; (2) полное переопределение вида —
+/// свой UserControl приложения + DataTemplate по типу наследника VM.
 /// </summary>
 public partial class PropertiesToolboxViewModel : BaseToolboxViewModel
 {
@@ -49,6 +54,16 @@ public partial class PropertiesToolboxViewModel : BaseToolboxViewModel
 
     [ObservableProperty]
     public partial bool HasDocument { get; private set; }
+
+    /// <summary>
+    /// Слот дополнения разметки: наследник панели подставляет сюда свою VM
+    /// (или любой контент) — базовый вид показывает его под таблицей свойств,
+    /// рендер через DataTemplate приложения по типу объекта. Пустой слот
+    /// сворачивается. Так приложение «дополняет» разметку панели, не наследуя
+    /// сам вид (пример — DocumentStatsViewModel в AdamPad).
+    /// </summary>
+    [ObservableProperty]
+    public partial object? ExtensionContent { get; set; }
 
     private void OnDockPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {

@@ -33,10 +33,44 @@
                 <shellviews:PropertiesToolView />
             </DataTemplate>
 
-            <!-- Панель «Свойства» AdamPad — наследник базовой панели Shell:
-                 строки отражения базы + предметные строки приложения; вид общий -->
+            <!-- Панель «Свойства» AdamPad — наследник базовой панели Shell.
+                 Разметка панели — СВОЯ у приложения (полное переопределение
+                 вида, п. 6.6): тип наследника VM указывает на
+                 AdamPadPropertiesToolView. Вернуть базовую разметку — заменить
+                 вид в шаблоне на shellviews:PropertiesToolView: биндинги и слот
+                 ExtensionContent у обоих видов совпадают -->
             <DataTemplate DataType="{x:Type vm:AdamPadPropertiesToolboxViewModel}">
-                <shellviews:PropertiesToolView />
+                <views:AdamPadPropertiesToolView />
+            </DataTemplate>
+
+            <!-- Футер панели «Свойства» — рендер слота ExtensionContent
+                 (дополнение разметки без наследования вида, п. 6.6):
+                 сводка активного текстового документа -->
+            <DataTemplate DataType="{x:Type vm:DocumentStatsViewModel}">
+                <Border Background="#F4F4F4"
+                        BorderBrush="#DDDDDD"
+                        BorderThickness="1"
+                        CornerRadius="3"
+                        Padding="8,5">
+                    <Border.Style>
+                        <Style TargetType="Border">
+                            <Setter Property="Visibility" Value="Visible" />
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding HasEditor}" Value="False">
+                                    <Setter Property="Visibility" Value="Collapsed" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </Border.Style>
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="Символов:" Foreground="#666666" Margin="0,0,4,0" />
+                        <TextBlock Text="{Binding Symbols}" FontWeight="Bold" Margin="0,0,10,0" />
+                        <TextBlock Text="Слов:" Foreground="#666666" Margin="0,0,4,0" />
+                        <TextBlock Text="{Binding Words}" FontWeight="Bold" Margin="0,0,10,0" />
+                        <TextBlock Text="Строк:" Foreground="#666666" Margin="0,0,4,0" />
+                        <TextBlock Text="{Binding Lines}" FontWeight="Bold" />
+                    </StackPanel>
+                </Border>
             </DataTemplate>
 
             <DataTemplate DataType="{x:Type shellvm:OutputToolboxViewModel}">

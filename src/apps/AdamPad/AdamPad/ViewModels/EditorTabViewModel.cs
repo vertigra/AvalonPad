@@ -28,7 +28,8 @@ public sealed partial class EditorTabViewModel : BaseDocumentViewModel, IPersist
         mLogService = logService;
     }
 
-    /// <summary>Содержимое документа. Правится и в редакторе, и в панели свойств.</summary>
+    /// <summary>Содержимое документа. Правится в редакторе; в панели свойств
+    /// скрыто ([Browsable(false)]) — иначе весь текст дублируется в таблице.</summary>
     [Browsable(false)]
     [ObservableProperty]
     public partial string Content { get; set; } = string.Empty;
