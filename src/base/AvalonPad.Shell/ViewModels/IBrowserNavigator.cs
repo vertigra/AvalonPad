@@ -2,8 +2,9 @@ namespace AvalonPad.Shell.ViewModels;
 
 /// <summary>
 /// Мост между BrowserDocumentViewModel и веб-контролом вида (WebView2).
-/// VM остаётся без зависимостей на конкретный контрол: вид адаптирует
-/// WebView2 к этому контракту и подставляет себя в Navigator.
+/// VM остаётся без зависимостей на конкретный контрол: мост — transient-
+/// сервис WebView2Navigator (п. 6.8 в docs/architecture.md), контейнер
+/// выдаёт его вместе с VM, вид привязывает мост к своему контролу.
 /// </summary>
 public interface IBrowserNavigator
 {

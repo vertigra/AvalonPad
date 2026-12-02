@@ -1,0 +1,152 @@
+using AvalonPad.Shell.ViewModels;
+using Microsoft.Web.WebView2.Core;
+using Microsoft.Web.WebView2.Wpf;
+using System;
+using System.Threading.Tasks;
+
+namespace AvalonPad.Shell.Services;
+
+/// <summary>
+/// Мост WebView2 ↔ BrowserDocumentViewModel: реализует IBrowserNavigator
+/// (команды VM → контрол) и транслирует события контрола обратно в VM
+/// (заголовок страницы, адрес, состояние навигации, target="_blank").
+/// Предметных знаний здесь нет, поэтому мост живёт в Shell и подходит
+/// любому виду браузера — базовому BrowserView и собственным видам
+/// приложений (AdamPadBrowserView, п. 6.7 в docs/architecture.md).
+///
+/// Жизненный цикл (п. 6.8 в docs/architecture.md): transient-сервис DI.
+/// Контейнер создаёт мост вместе с VM: конструктор VM принимает его
+/// параметром и сразу подставляет себя (SetViewModel) — пара VM ↔ мост
+/// связана с рождения и живёт и умирает вместе (у каждой вкладки своя
+/// пара, общие экземпляры исключены). Вид лишь привязывает мост к своему
+/// контролу: Attach(WebView) и InitializeAsync в Loaded; при пересоздании
+/// вида AvalonDock контрол новый — Attach перезапускает подписку на события,
+/// VM при этом сохраняется.
+///
+/// До Attach контрол не привязан: команды IBrowserNavigator — безопасные
+/// no-op, вкладка не падает.
+/// </summary>
+public sealed class WebView2Navigator : IBrowserNavigator
+{
+    private WebView2? mWebView;
+    private BrowserDocumentViewModel? mViewModel;
+    private bool mEventsAttached;
+
+    /// <summary>
+    /// Подставить VM. Вызывается конструктором VM сразу после создания пары
+    /// «VM + мост»; подключение задним числом больше не требуется.
+    /// </summary>
+    public void SetViewModel(BrowserDocumentViewModel viewModel) => mViewModel = viewModel;
+
+    /// <summary>
+    /// Привязать мост к контролу WebView2 конкретного вида. Вызывается видом
+    /// в Loaded; если AvalonDock пересоздал вид — контрол новый, подписка на
+    /// события выполняется заново, VM сохраняется.
+    /// </summary>
+    public void Attach(WebView2 webView)
+    {
+        if (ReferenceEquals(mWebView, webView))
+            return;
+
+        mWebView = webView;
+        mEventsAttached = false; // новый контрол — подписка на его события заново
+    }
+
+    /// <summary>
+    /// Инициализация контрола и старт навигации. false — контрол не привязан,
+    /// VM не подставлена или Evergreen Runtime не установлен: вкладка
+    /// остаётся пустой, приложение не падает. См. п. 8 «Подводные камни»
+    /// в docs/architecture.md.
+    /// </summary>
+    public async Task<bool> InitializeAsync()
+    {
+        if (mWebView is null || mViewModel is null)
+            return false;
+
+        if (mWebView.CoreWebView2 is null)
+        {
+            try
+            {
+                await mWebView.EnsureCoreWebView2Async();
+            }
+            catch (Exception)
+            {
+                return false;
+            }
+        }
+
+        CoreWebView2? core = mWebView.CoreWebView2;
+
+        if (core is null)
+            return false;
+
+        if (!mEventsAttached)
+        {
+            // События контрола → свойства VM. Подписка один раз на жизнь контрола.
+            core.DocumentTitleChanged += OnDocumentTitleChanged;
+            core.NewWindowRequested += OnNewWindowRequested;
+            mWebView.NavigationStarting += OnNavigationStarting;
+            mWebView.NavigationCompleted += OnNavigationCompleted;
+            mWebView.SourceChanged += OnSourceChanged;
+
+            mEventsAttached = true;
+        }
+
+        mViewModel.BeginNavigation();
+        return true;
+    }
+
+    // --- События WebView2 → VM ---
+
+    private void OnDocumentTitleChanged(object? sender, object e)
+    {
+        if (mViewModel is null || mWebView?.CoreWebView2 is null)
+            return;
+
+        mViewModel.Title = mWebView.CoreWebView2.DocumentTitle;
+        mViewModel.ToolTip = mWebView.Source?.ToString() ?? string.Empty;
+    }
+
+    private void OnNavigationStarting(object? sender, CoreWebView2NavigationStartingEventArgs e)
+    {
+        mViewModel?.OnNavigationStateChanged(isLoading: true, mWebView?.CanGoBack ?? false, mWebView?.CanGoForward ?? false);
+    }
+
+    private void OnNavigationCompleted(object? sender, CoreWebView2NavigationCompletedEventArgs e)
+    {
+        mViewModel?.OnNavigationStateChanged(isLoading: false, mWebView?.CanGoBack ?? false, mWebView?.CanGoForward ?? false);
+    }
+
+    private void OnSourceChanged(object? sender, CoreWebView2SourceChangedEventArgs e)
+    {
+        // AddressText перезаписывается фактическим URL; редкий конфликт
+        // с ручным вводом адреса не критичен — Enter всё равно перейдёт.
+        mViewModel?.OnSourceChanged(mWebView?.Source?.ToString());
+    }
+
+    private void OnNewWindowRequested(object? sender, CoreWebView2NewWindowRequestedEventArgs e)
+    {
+        // target="_blank" — не внешнее окно, а событие VM: приложение решает
+        // само (например, открывает новую вкладку браузера, как AdamPad).
+        e.Handled = true;
+        mViewModel?.RaiseOpenInNewTab(e.Uri);
+    }
+
+    // --- IBrowserNavigator: команды VM → WebView2 (до Attach — no-op) ---
+
+    public string? CurrentUrl => mWebView?.Source?.ToString();
+
+    public void Navigate(string url)
+    {
+        if (mWebView is not null)
+            mWebView.Source = new Uri(url);
+    }
+
+    public void GoBack() => mWebView?.GoBack();
+
+    public void GoForward() => mWebView?.GoForward();
+
+    public void Reload() => mWebView?.Reload();
+
+    public void Stop() => mWebView?.Stop();
+}
