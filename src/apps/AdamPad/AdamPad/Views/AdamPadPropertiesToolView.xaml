@@ -144,18 +144,9 @@
 
         <!-- Слот дополнения (ExtensionContent): приложение подставляет свою VM,
              рендер — DataTemplate приложения (DocumentStatsViewModel → футер
-             сводки). Тот же механизм, что в базовой разметке Shell. -->
-        <ContentPresenter Grid.Row="3" Content="{Binding ExtensionContent}" Margin="0,8,0,0">
-            <ContentPresenter.Style>
-                <Style TargetType="ContentPresenter">
-                    <Setter Property="Visibility" Value="Visible" />
-                    <Style.Triggers>
-                        <DataTrigger Binding="{Binding ExtensionContent}" Value="{x:Null}">
-                            <Setter Property="Visibility" Value="Collapsed" />
-                        </DataTrigger>
-                    </Style.Triggers>
-                </Style>
-            </ContentPresenter.Style>
-        </ContentPresenter>
+             сводки). Тот же механизм, что в базовой разметке Shell: никакого
+             Visibility-управления — пустой ContentPresenter ничего не рисует,
+             отступы даёт сам контент. -->
+        <ContentPresenter Grid.Row="3" Content="{Binding ExtensionContent}" />
     </Grid>
 </UserControl>

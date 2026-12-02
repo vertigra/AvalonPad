@@ -28,7 +28,7 @@ public sealed class AdamPadPropertiesToolboxViewModel : PropertiesToolboxViewMod
     {
         // Слот дополнения разметки: и базовый вид Shell, и собственный вид
         // приложения показывают этот блок под таблицей свойств; пустой слот
-        // сворачивается. DocumentStatsViewModel сам следит за активным
+        // не занимает места. DocumentStatsViewModel сам следит за активным
         // документом, панель его не оповещает
         ExtensionContent = documentStats;
     }

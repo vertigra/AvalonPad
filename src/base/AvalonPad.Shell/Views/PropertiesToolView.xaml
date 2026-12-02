@@ -123,18 +123,9 @@
 
         <!-- Слот дополнения разметки: наследник панели подставляет
              ExtensionContent (свою VM), приложение рендерит его своим
-             DataTemplate. Пустой слот сворачивается. -->
-        <ContentPresenter Grid.Row="3" Content="{Binding ExtensionContent}" Margin="0,8,0,0">
-            <ContentPresenter.Style>
-                <Style TargetType="ContentPresenter">
-                    <Setter Property="Visibility" Value="Visible" />
-                    <Style.Triggers>
-                        <DataTrigger Binding="{Binding ExtensionContent}" Value="{x:Null}">
-                            <Setter Property="Visibility" Value="Collapsed" />
-                        </DataTrigger>
-                    </Style.Triggers>
-                </Style>
-            </ContentPresenter.Style>
-        </ContentPresenter>
+             DataTemplate. Управления видимостью здесь нет и не нужно:
+             ContentPresenter с пустым Content ничего не рисует и занимает
+             нулевую высоту (Row Auto); отступы — забота контента. -->
+        <ContentPresenter Grid.Row="3" Content="{Binding ExtensionContent}" />
     </Grid>
 </UserControl>

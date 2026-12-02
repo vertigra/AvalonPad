@@ -45,12 +45,15 @@
 
             <!-- Футер панели «Свойства» — рендер слота ExtensionContent
                  (дополнение разметки без наследования вида, п. 6.6):
-                 сводка активного текстового документа -->
+                 сводка активного текстового документа. Отступ от таблицы —
+                 здесь, у контента: слот в разметке панели не управляет
+                 видимостью, пустой слот и так ничего не рисует -->
             <DataTemplate DataType="{x:Type vm:DocumentStatsViewModel}">
                 <Border Background="#F4F4F4"
                         BorderBrush="#DDDDDD"
                         BorderThickness="1"
                         CornerRadius="3"
+                        Margin="0,8,0,0"
                         Padding="8,5">
                     <Border.Style>
                         <Style TargetType="Border">
