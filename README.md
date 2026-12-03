@@ -25,7 +25,7 @@ AvalonPad.slnx
 │   ├── AvalonPad.Core.AvalonDock/       — каркас докинга: обёртки над AvalonDock
 │   ├── AvalonPad.Core/                  — доменные сервисы, базовые VM, модели
 │   └── AvalonPad.Shell/                 — WPF-каркас: MainViewModelBase, DockingArea,
-│                                         базовые документы/панели, персистентность
+│                                          базовые документы/панели, персистентность
 ├── src/apps/
 │   ├── AdamPad/
 │   │   ├── AdamPad.Core/                — домен робота: AdamPadSettings
