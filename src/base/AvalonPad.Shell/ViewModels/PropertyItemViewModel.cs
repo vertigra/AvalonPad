@@ -40,7 +40,9 @@ public enum PropertyEditorKind
 /// значение, а для правимых свойств даёт редактор. Какие свойства показывать
 /// и разрешать к правке, решает сам документ стандартными атрибутами
 /// System.ComponentModel: [Browsable(false)] — скрыть, [ReadOnly(true)] —
-/// запретить правку, [DisplayName]/[Description] — подпись и подсказка.
+/// запретить правку, [DisplayName]/[Description] — подпись и подсказка,
+/// [Category] — категория (заголовок группы в разметке панели; «пустая»
+/// категория — в конец списка без заголовка).
 ///
 /// Второй вариант строки — вычисляемая (конструктор от делегата значения,
 /// без PropertyInfo): её добавляют наследники панели для своих предметных
@@ -66,6 +68,7 @@ public sealed partial class PropertyItemViewModel : ObservableObject
 
         DisplayName = property.GetCustomAttribute<DisplayNameAttribute>()?.DisplayName ?? property.Name;
         Description = property.GetCustomAttribute<DescriptionAttribute>()?.Description ?? string.Empty;
+        Category = property.GetCustomAttribute<CategoryAttribute>()?.Category ?? string.Empty;
         TypeName = FriendlyTypeName(property.PropertyType);
         IsEditable = property.CanWrite && !(property.GetCustomAttribute<ReadOnlyAttribute>()?.IsReadOnly ?? false)
             && IsSimpleEditableType(property.PropertyType);
@@ -102,7 +105,9 @@ public sealed partial class PropertyItemViewModel : ObservableObject
     /// <param name="value">Делегат значения (вызывается при каждом обновлении панели).</param>
     /// <param name="typeName">Имя типа значения для подсказки, например «int»;
     /// «bool»/«bool?» дают заблокированный флажок вместо текста.</param>
-    public PropertyItemViewModel(string displayName, Func<object?> value, string typeName)
+    /// <param name="category">Категория строки (как [Category] у свойств);
+    /// по умолчанию пустая — «пустая» категория: в конец списка, без заголовка.</param>
+    public PropertyItemViewModel(string displayName, Func<object?> value, string typeName, string category = "")
     {
         mOwner = null;
         mProperty = null;
@@ -111,6 +116,7 @@ public sealed partial class PropertyItemViewModel : ObservableObject
         DisplayName = displayName;
         Description = string.Empty;
         TypeName = typeName;
+        Category = category ?? string.Empty;
         IsEditable = false;
         Hint = typeName;
 
@@ -127,6 +133,15 @@ public sealed partial class PropertyItemViewModel : ObservableObject
 
     /// <summary>Описание из [Description] (пусто, если не задано).</summary>
     public string Description { get; }
+
+    /// <summary>
+    /// Категория из [Category]; без атрибута — пустая строка («пустая»
+    /// категория). Панель строит по ней группы: именованные категории —
+    /// заголовки в разметке (GroupStyle), «пустая» уходит в конец списка
+    /// без заголовка. Порядок групп и строк внутри групп задаёт сортировка
+    /// строк в PropertiesToolboxViewModel.BuildPropertyRows.
+    /// </summary>
+    public string Category { get; }
 
     /// <summary>Подсказка: тип свойства и [Description], если задан.</summary>
     public string Hint { get; }

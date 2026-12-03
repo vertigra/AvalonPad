@@ -24,6 +24,12 @@ namespace AvalonPad.Shell.ViewModels;
 /// PropertyItemViewModel(имя, делегат, тип)). Пример —
 /// AdamPadPropertiesToolboxViewModel.
 ///
+/// Категории ([Category]) — визуальная группировка: разметка строит по
+/// PropertyItemViewModel.Category группы с заголовками (GroupStyle);
+/// порядок групп и строк задаёт сортировка в BuildPropertyRows —
+/// именованные категории по алфавиту сверху, «пустая» (без [Category]) —
+/// в конец без заголовка.
+///
 /// Разметка — отдельный уровень расширения: (1) слот ExtensionContent —
 /// наследник VM подставляет туда свою VM, базовый вид показывает её под
 /// таблицей через DataTemplate приложения; (2) полное переопределение вида —
@@ -102,6 +108,10 @@ public partial class PropertiesToolboxViewModel : BaseToolboxViewModel
     /// переопределить метод, вызвать базу и добавить свои предметные строки
     /// через Properties.Add — они обновляются вместе с остальными при каждом
     /// PropertyChanged документа.
+    ///
+    /// Порядок строк задаёт и порядок категорий в панели: именованные
+    /// ([Category]) — по алфавиту сверху, «пустая» категория — в конец без
+    /// заголовка; сами заголовки рисует разметка (GroupStyle по Category).
     /// </summary>
     protected virtual void BuildPropertyRows(AvalonDocumentViewModel document)
     {
@@ -109,10 +119,19 @@ public partial class PropertiesToolboxViewModel : BaseToolboxViewModel
         // сервисы, команды и коллекции в панель не попадают. Какие из них
         // скрывать совсем ([Browsable(false)]) и запрещать к правке
         // ([ReadOnly(true)]) — решает сам документ стандартными атрибутами.
+        // Порядок: именованные категории ([Category]) по алфавиту сверху,
+        // затем «пустая» категория (без атрибута или с пустой строкой) — в
+        // конец; внутри категории — по [DisplayName]/имени. Отсутствие
+        // [Category] даёт null-ключ, поэтому ранг (0 — именованная,
+        // 1 — «пустая») ставится отдельным ключом, а не порядком строк.
+        static string? CategoryName(PropertyInfo property) =>
+            property.GetCustomAttribute<CategoryAttribute>()?.Category is { Length: > 0 } name ? name : null;
+
         var items = document.GetType()
             .GetProperties(BindingFlags.Public | BindingFlags.Instance)
             .Where(IsDisplayable)
-            .OrderBy(p => p.GetCustomAttribute<CategoryAttribute>()?.Category, StringComparer.OrdinalIgnoreCase)
+            .OrderBy(p => CategoryName(p) is null ? 1 : 0)
+            .ThenBy(CategoryName, StringComparer.OrdinalIgnoreCase)
             .ThenBy(p => p.GetCustomAttribute<DisplayNameAttribute>()?.DisplayName ?? p.Name, StringComparer.OrdinalIgnoreCase);
 
         foreach (PropertyInfo property in items)
