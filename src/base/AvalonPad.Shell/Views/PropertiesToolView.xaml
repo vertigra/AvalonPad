@@ -1,6 +1,19 @@
 <UserControl x:Class="AvalonPad.Shell.Views.PropertiesToolView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <!-- Группировка строк по категориям ([Category]): порядок групп и строк
+         задаёт сортировка в BuildPropertyRows (VM) — CollectionViewSource
+         только разбивает на группы по PropertyItemViewModel.Category в
+         порядке появления. Строки без категории («пустая» категория) идут
+         последними — заголовок у такой группы не рисуется (DataTrigger
+         по пустому Name в HeaderTemplate). -->
+    <UserControl.Resources>
+        <CollectionViewSource x:Key="GroupedProperties" Source="{Binding Properties}">
+            <CollectionViewSource.GroupDescriptions>
+                <PropertyGroupDescription PropertyName="Category" />
+            </CollectionViewSource.GroupDescriptions>
+        </CollectionViewSource>
+    </UserControl.Resources>
     <Grid Margin="8">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
@@ -49,7 +62,32 @@
                     </Style.Triggers>
                 </Style>
             </ScrollViewer.Style>
-            <ItemsControl ItemsSource="{Binding Properties}">
+            <ItemsControl ItemsSource="{Binding Source={StaticResource GroupedProperties}}">
+                <ItemsControl.GroupStyle>
+                    <GroupStyle>
+                        <GroupStyle.HeaderTemplate>
+                            <DataTemplate>
+                                <!-- DataContext заголовка — CollectionViewGroup:
+                                     Name — категория, ItemCount — число строк.
+                                     «Пустая» категория (Name="") — заголовок
+                                     сворачивается: строки видны, полосы нет. -->
+                                <TextBlock Text="{Binding Name}"
+                                           FontWeight="Bold"
+                                           Margin="0,6,0,2">
+                                    <TextBlock.Style>
+                                        <Style TargetType="TextBlock">
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding Name}" Value="">
+                                                    <Setter Property="Visibility" Value="Collapsed" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </TextBlock.Style>
+                                </TextBlock>
+                            </DataTemplate>
+                        </GroupStyle.HeaderTemplate>
+                    </GroupStyle>
+                </ItemsControl.GroupStyle>
                 <ItemsControl.ItemTemplate>
                     <DataTemplate>
                         <Grid Margin="0,2">

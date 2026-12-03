@@ -1,6 +1,18 @@
 <UserControl x:Class="AdamPad.Views.AdamPadPropertiesToolView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <!-- Группировка строк по категориям ([Category]) — как в базовой
+         PropertiesToolView (Shell): CollectionViewSource разбивает строки
+         по PropertyItemViewModel.Category в порядке появления (порядок
+         задаёт сортировка в BuildPropertyRows); «пустая» категория — в
+         конце, без заголовка (DataTrigger по пустому Name). -->
+    <UserControl.Resources>
+        <CollectionViewSource x:Key="GroupedProperties" Source="{Binding Properties}">
+            <CollectionViewSource.GroupDescriptions>
+                <PropertyGroupDescription PropertyName="Category" />
+            </CollectionViewSource.GroupDescriptions>
+        </CollectionViewSource>
+    </UserControl.Resources>
     <!-- Собственная разметка панели «Свойства» AdamPad — полное переопределение
          базовой PropertiesToolView (docs/architecture.md, п. 6.6). Вид выбирает
          DataTemplate по типу VM в App.xaml; VM — та же базовая, поэтому биндинги
@@ -58,7 +70,31 @@
                     </Style.Triggers>
                 </Style>
             </ScrollViewer.Style>
-            <ItemsControl ItemsSource="{Binding Properties}">
+            <ItemsControl ItemsSource="{Binding Source={StaticResource GroupedProperties}}">
+                <ItemsControl.GroupStyle>
+                    <GroupStyle>
+                        <GroupStyle.HeaderTemplate>
+                            <DataTemplate>
+                                <!-- DataContext заголовка — CollectionViewGroup:
+                                     Name — категория. «Пустая» категория
+                                     (Name="") — заголовок сворачивается. -->
+                                <TextBlock Text="{Binding Name}"
+                                           FontWeight="Bold"
+                                           Margin="0,6,0,2">
+                                    <TextBlock.Style>
+                                        <Style TargetType="TextBlock">
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding Name}" Value="">
+                                                    <Setter Property="Visibility" Value="Collapsed" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </TextBlock.Style>
+                                </TextBlock>
+                            </DataTemplate>
+                        </GroupStyle.HeaderTemplate>
+                    </GroupStyle>
+                </ItemsControl.GroupStyle>
                 <ItemsControl.ItemTemplate>
                     <DataTemplate>
                         <!-- Разделитель строк — отличие от базовой разметки -->
@@ -121,10 +157,10 @@
                                                                 <CheckBox IsChecked="{Binding BoolValue}"
                                                                           HorizontalAlignment="Left"
                                                                           VerticalAlignment="Center" />
-                                                            </DataTemplate>
-                                                        </Setter.Value>
-                                                    </Setter>
-                                                </DataTrigger>
+                                                        </DataTemplate>
+                                                    </Setter.Value>
+                                                </Setter>
+                                            </DataTrigger>
                                                 <!-- bool без права правки ([ReadOnly(true)], нет сеттера,
                                                      вычисляемая строка): флажок виден — состояние заметно
                                                      с первого взгляда, но заблокирован и Mode=OneWay -->
@@ -136,10 +172,10 @@
                                                                           IsEnabled="False"
                                                                           HorizontalAlignment="Left"
                                                                           VerticalAlignment="Center" />
-                                                            </DataTemplate>
-                                                        </Setter.Value>
-                                                    </Setter>
-                                                </DataTrigger>
+                                                        </DataTemplate>
+                                                    </Setter.Value>
+                                                </Setter>
+                                            </DataTrigger>
                                             </Style.Triggers>
                                         </Style>
                                     </ContentControl.Style>
