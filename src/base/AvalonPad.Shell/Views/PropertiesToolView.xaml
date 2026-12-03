@@ -110,6 +110,21 @@
                                                     </Setter.Value>
                                                 </Setter>
                                             </DataTrigger>
+                                            <!-- bool без права правки ([ReadOnly(true)], нет сеттера,
+                                                 вычисляемая строка): флажок виден — состояние заметно
+                                                 с первого взгляда, но заблокирован и Mode=OneWay -->
+                                            <DataTrigger Binding="{Binding EditorKind}" Value="BooleanReadOnly">
+                                                <Setter Property="ContentTemplate">
+                                                    <Setter.Value>
+                                                        <DataTemplate>
+                                                            <CheckBox IsChecked="{Binding BoolValue, Mode=OneWay}"
+                                                                      IsEnabled="False"
+                                                                      HorizontalAlignment="Left"
+                                                                      VerticalAlignment="Center" />
+                                                        </DataTemplate>
+                                                    </Setter.Value>
+                                                </Setter>
+                                            </DataTrigger>
                                         </Style.Triggers>
                                     </Style>
                                 </ContentControl.Style>

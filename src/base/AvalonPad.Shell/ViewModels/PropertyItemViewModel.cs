@@ -11,7 +11,8 @@ namespace AvalonPad.Shell.ViewModels;
 public enum PropertyEditorKind
 {
     /// <summary>
-    /// Только чтение: тип сложный, нет сеттера или помечено [ReadOnly(true)].
+    /// Только чтение (текст): тип сложный, нет сеттера или помечено [ReadOnly(true)].
+    /// bool при этом уходит в BooleanReadOnly — флажок виден, но заблокирован.
     /// </summary>
     ReadOnly,
 
@@ -23,7 +24,14 @@ public enum PropertyEditorKind
     /// <summary>
     /// bool (в т.ч. bool?) — CheckBox.
     /// </summary>
-    Boolean
+    Boolean,
+
+    /// <summary>
+    /// bool (в т.ч. bool?) без права правки — [ReadOnly(true)], нет сеттера
+    /// или вычисляемая строка. Флажок отображается (состояние видно), но
+    /// заблокирован (IsEnabled=false) и привязан в Mode=OneWay: править нельзя.
+    /// </summary>
+    BooleanReadOnly
 }
 
 /// <summary>
@@ -66,13 +74,19 @@ public sealed partial class PropertyItemViewModel : ObservableObject
             ? $"{TypeName}"
             : $"{TypeName}{Environment.NewLine}{Description}";
 
+        // Тип значения определяет вид строки даже без права правки:
+        // read-only bool показывает заблокированный флажок, а не текст
+        // «True»/«False» (как у прочих read-only строк).
+        Type underlying = Nullable.GetUnderlyingType(property.PropertyType) ?? property.PropertyType;
+
         if (!IsEditable)
         {
-            EditorKind = PropertyEditorKind.ReadOnly;
+            EditorKind = underlying == typeof(bool)
+                ? PropertyEditorKind.BooleanReadOnly
+                : PropertyEditorKind.ReadOnly;
         }
         else
         {
-            Type underlying = Nullable.GetUnderlyingType(property.PropertyType) ?? property.PropertyType;
             EditorKind = underlying == typeof(bool) ? PropertyEditorKind.Boolean : PropertyEditorKind.Text;
         }
     }
@@ -86,7 +100,8 @@ public sealed partial class PropertyItemViewModel : ObservableObject
     /// </summary>
     /// <param name="displayName">Подпись строки в панели.</param>
     /// <param name="value">Делегат значения (вызывается при каждом обновлении панели).</param>
-    /// <param name="typeName">Имя типа значения для подсказки, например «int».</param>
+    /// <param name="typeName">Имя типа значения для подсказки, например «int»;
+    /// «bool»/«bool?» дают заблокированный флажок вместо текста.</param>
     public PropertyItemViewModel(string displayName, Func<object?> value, string typeName)
     {
         mOwner = null;
@@ -98,7 +113,13 @@ public sealed partial class PropertyItemViewModel : ObservableObject
         TypeName = typeName;
         IsEditable = false;
         Hint = typeName;
-        EditorKind = PropertyEditorKind.ReadOnly;
+
+        // Вычисляемая строка всегда без права правки; bool по соглашению
+        // typeName показывает заблокированный флажок, как read-only bool
+        // строк отражения.
+        EditorKind = typeName == "bool" || typeName == "bool?"
+            ? PropertyEditorKind.BooleanReadOnly
+            : PropertyEditorKind.ReadOnly;
     }
 
     /// <summary>Имя свойства (или [DisplayName]).</summary>
