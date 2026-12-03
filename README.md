@@ -25,7 +25,7 @@ AvalonPad.slnx
 │   ├── AvalonPad.Core.AvalonDock/       — каркас докинга: обёртки над AvalonDock
 │   ├── AvalonPad.Core/                  — доменные сервисы, базовые VM, модели
 │   └── AvalonPad.Shell/                 — WPF-каркас: MainViewModelBase, DockingArea,
-│                                          базовые документы/панели, персистентность
+│                                         базовые документы/панели, персистентность
 ├── src/apps/
 │   ├── AdamPad/
 │   │   ├── AdamPad.Core/                — домен робота: AdamPadSettings
@@ -198,12 +198,12 @@ WPF-каркас, который приложения наследуют и ис
 
 > AvalonDock может пересоздать вид вкладки (floating, перенос панели): страница перезагружается, состояние формы/скролла теряется. Для вкладки браузера это допустимо; `BeginNavigation` не переходит, если контрол уже на нужном URL.
 
-### Панель «Свойства» (сценарии 6.4–6.6 в architecture.md)
+### Панель «Свойства» (сценарии 6.4–6.6, 6.10 в architecture.md)
 
 `PropertiesToolboxViewModel` (Shell, singleton, `PreferredSide=Right`) показывает свойства **активного документа любого типа** и следит за `ActiveDocument` через `IDockWindowService`:
 
 - строки таблицы — публичные свойства «простых» типов: строки, числа, bool, перечисления, DateTime/TimeSpan/Guid (и nullable-варианты); сервисы, команды, коллекции в панель не попадают;
-- что скрыть и что запретить к правке, решает сам документ стандартными атрибутами `System.ComponentModel`: `[Browsable(false)]`, `[ReadOnly(true)]`, `[DisplayName]`, `[Description]`, `[Category]`;
+- что скрыть и что запретить к правке, решает сам документ стандартными атрибутами `System.ComponentModel`: `[Browsable(false)]`, `[ReadOnly(true)]`, `[DisplayName]`, `[Description]`, `[Category]` — категория рисуется заголовком группы; именованные категории — по алфавиту сверху, «пустая» (без атрибута) — в конец списка без заголовка;
 - правимые: строки и числа (TextBox, коммит при потере фокуса), bool (CheckBox); запись через `PropertyInfo` поднимает `PropertyChanged` — все представления документа реагируют как на обычное изменение;
 - read-only bool (`[ReadOnly(true)]`, нет сеттера, вычисляемая строка с typeName «bool») показывает **заблокированный флажок** (`EditorKind.BooleanReadOnly`) — состояние видно, правка исключена (`IsEnabled=false`, `Mode=OneWay`); остальные read-only значения — текст (`EditorKind.ReadOnly`);
 - значения живые: при каждом `PropertyChanged` активного документа панель перечитывает их (Url, CanGoBack, IsLoading браузера; Content и IsModified редактора);
@@ -336,7 +336,8 @@ MainViewModelBase.OnWindowLoaded(window) → PersistenceService.Restore(window)
 
 ## Документация
 
-- [docs/architecture.md](docs/architecture.md) — архитектура монорепы, правило «куда класть новый код», сценарии расширения (пп. 6.1–6.9), подводные камни, принятые решения.
+- [docs/architecture.md](docs/architecture.md) — архитектура монорепы, правило «куда класть новый код», сценарии расширения (пп. 6.1–6.10), подводные камни, принятые решения.
+- [docs/avalonpad-property-attributes.md](docs/avalonpad-property-attributes.md) — семейство атрибутов `System.ComponentModel` и контракт панели «Свойства» (`[Browsable]`, `[ReadOnly]`, `[DisplayName]`, `[Description]`, `[Category]`).
 - [docs/code-review.md](docs/code-review.md) — аудит кода (26.11.2026) с последующими статусами пунктов.
 
 ---
