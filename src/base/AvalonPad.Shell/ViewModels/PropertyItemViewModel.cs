@@ -1,21 +1,28 @@
 using CommunityToolkit.Mvvm.ComponentModel;
-using System;
 using System.ComponentModel;
 using System.Globalization;
 using System.Reflection;
 
 namespace AvalonPad.Shell.ViewModels;
 
-/// <summary>Как отображать и редактировать свойство в панели «Свойства».</summary>
+/// <summary>
+/// Как отображать и редактировать свойство в панели «Свойства».
+/// </summary>
 public enum PropertyEditorKind
 {
-    /// <summary>Только чтение: тип сложный, нет сеттера или помечено [ReadOnly(true)].</summary>
+    /// <summary>
+    /// Только чтение: тип сложный, нет сеттера или помечено [ReadOnly(true)].
+    /// </summary>
     ReadOnly,
 
-    /// <summary>Строка или число — однострочный TextBox (коммит при потере фокуса).</summary>
+    /// <summary>
+    /// Строка или число — однострочный TextBox (коммит при потере фокуса).
+    /// </summary>
     Text,
 
-    /// <summary>bool (в т.ч. bool?) — CheckBox.</summary>
+    /// <summary>
+    /// bool (в т.ч. bool?) — CheckBox.
+    /// </summary>
     Boolean
 }
 
@@ -52,8 +59,7 @@ public sealed partial class PropertyItemViewModel : ObservableObject
         DisplayName = property.GetCustomAttribute<DisplayNameAttribute>()?.DisplayName ?? property.Name;
         Description = property.GetCustomAttribute<DescriptionAttribute>()?.Description ?? string.Empty;
         TypeName = FriendlyTypeName(property.PropertyType);
-        IsEditable = property.CanWrite
-            && !(property.GetCustomAttribute<ReadOnlyAttribute>()?.IsReadOnly ?? false)
+        IsEditable = property.CanWrite && !(property.GetCustomAttribute<ReadOnlyAttribute>()?.IsReadOnly ?? false)
             && IsSimpleEditableType(property.PropertyType);
 
         Hint = Description.Length == 0

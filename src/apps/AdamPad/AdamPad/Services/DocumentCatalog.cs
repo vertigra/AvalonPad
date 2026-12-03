@@ -30,7 +30,7 @@ public sealed class DocumentCatalog : IDocumentCatalog
         // Базовый тип оставлен для workspace.json старых версий: сохранённые
         // вкладки браузера восстанавливаются как BrowserDocumentViewModel
         // (рендер — базовый BrowserView из DataTemplate базового типа)
-        Register(typeof(BrowserDocumentViewModel).FullName!, () => mServices.GetRequiredService<BrowserDocumentViewModel>());
+        Register(typeof(BrowserViewModel).FullName!, () => mServices.GetRequiredService<BrowserViewModel>());
     }
 
     /// <summary>Зарегистрировать фабрику документа по полному имени типа.</summary>

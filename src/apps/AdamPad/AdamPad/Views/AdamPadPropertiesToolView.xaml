@@ -18,20 +18,12 @@
             <TextBlock Text="Свойства"
                        FontWeight="Bold"
                        FontSize="13" />
-            <Border Background="#E8E8E8"
-                    CornerRadius="3"
-                    Margin="6,0,0,0"
-                    Padding="5,1">
-                <TextBlock Text="AdamPad"
-                           FontSize="10"
-                           Foreground="#555555" />
-            </Border>
         </StackPanel>
 
         <!-- Имя активного документа -->
         <TextBlock Grid.Row="1"
                    Text="{Binding SelectedObjectName}"
-                   FontStyle="Italic"
+                   FontWeight="Medium"
                    TextTrimming="CharacterEllipsis"
                    Margin="0,0,0,8" />
 
@@ -78,11 +70,13 @@
                                     <ColumnDefinition Width="120" />
                                     <ColumnDefinition Width="*" />
                                 </Grid.ColumnDefinitions>
+                                
                                 <TextBlock Grid.Column="0"
                                            Text="{Binding DisplayName}"
                                            TextTrimming="CharacterEllipsis"
                                            VerticalAlignment="Center"
                                            ToolTip="{Binding Hint}" />
+                                
                                 <!-- Content="{Binding}" обязателен: ContentTemplate
                                      применяется к Content, и вложенный DataTemplate
                                      берёт DataContext из него. Без этого Content=null

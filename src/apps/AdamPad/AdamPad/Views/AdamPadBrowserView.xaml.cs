@@ -33,7 +33,7 @@ public partial class AdamPadBrowserView : UserControl
         // вид находит его у VM, привязывает к своему контролу и запускает
         // инициализацию. false — Runtime недоступен, вкладка остаётся
         // пустой (см. п. 8 «Подводные камни» в docs/architecture.md).
-        if (DataContext is BrowserDocumentViewModel vm
+        if (DataContext is BrowserViewModel vm
             && vm.Navigator is WebView2Navigator navigator)
         {
             navigator.Attach(WebView);

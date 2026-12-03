@@ -147,7 +147,7 @@ public partial class App : Application
                 // вкладки создаются этим типом; политика target="_blank" — в самом
                 // наследнике. Базовый тип оставлен для workspace.json старых версий
                 services.AddTransient<AdamPadBrowserDocumentViewModel>();
-                services.AddTransient<BrowserDocumentViewModel>();
+                services.AddTransient<BrowserViewModel>();
 
                 services.AddSingleton<SettingsViewModel>();
 

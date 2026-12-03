@@ -7,12 +7,12 @@ namespace AdamPad.ViewModels;
 
 /// <summary>
 /// Вкладка браузера AdamPad — наследник базового документа-браузера Shell
-/// (<see cref="BrowserDocumentViewModel"/>, docs/architecture.md, п. 6.7).
+/// (<see cref="BrowserViewModel"/>, docs/architecture.md, п. 6.7).
 /// База ничего не знает о приложении: предметная политика вкладки живёт
 /// здесь — та же схема, что у панели «Свойства» (пп. 6.5–6.6).
 ///
 /// Политика AdamPad: ссылки target="_blank" (событие
-/// <see cref="BrowserDocumentViewModel.OpenInNewTabRequested"/>) открываются
+/// <see cref="BrowserViewModel.OpenInNewTabRequested"/>) открываются
 /// НОВОЙ вкладкой этого же типа через каталог (п. 6.4, без new). Подписка
 /// ставится в конструкторе, поэтому работает и для вкладок, восстановленных
 /// из workspace.json, — раньше подписку ставил только MainViewModel, и у
@@ -25,18 +25,14 @@ namespace AdamPad.ViewModels;
 /// ContentId наследуется от базы, поэтому сохранённые layout/workspace
 /// продолжают подхватывать вкладки без изменений.
 /// </summary>
-public sealed class AdamPadBrowserDocumentViewModel : BrowserDocumentViewModel
+public sealed class AdamPadBrowserDocumentViewModel : BrowserViewModel
 {
     private readonly IDockWindowService mDockWindowService;
     private readonly IDocumentCatalog mDocumentCatalog;
     private readonly ILogService<AdamPadBrowserDocumentViewModel> mLogService;
 
-    public AdamPadBrowserDocumentViewModel(
-        WebView2Navigator navigator,
-        IDockWindowService dockWindowService,
-        IDocumentCatalog documentCatalog,
-        ILogService<AdamPadBrowserDocumentViewModel> logService)
-        : base(navigator)
+    public AdamPadBrowserDocumentViewModel(WebView2Navigator navigator, IDockWindowService dockWindowService, 
+        IDocumentCatalog documentCatalog, ILogService<AdamPadBrowserDocumentViewModel> logService) : base(navigator)
     {
         mDockWindowService = dockWindowService;
         mDocumentCatalog = documentCatalog;
@@ -44,6 +40,8 @@ public sealed class AdamPadBrowserDocumentViewModel : BrowserDocumentViewModel
 
         OpenInNewTabRequested += OnOpenInNewTabRequested;
     }
+
+    public override string AddressText { get => base.AddressText; set => base.AddressText = value; }
 
     private void OnOpenInNewTabRequested(object? sender, string url)
     {
@@ -54,8 +52,8 @@ public sealed class AdamPadBrowserDocumentViewModel : BrowserDocumentViewModel
         // страницу, а не на стартовую базового типа.
         AdamPadBrowserDocumentViewModel tab = mDocumentCatalog.Create<AdamPadBrowserDocumentViewModel>();
 
-        tab.HomeUrl = url;
-        tab.Url = url;
+        tab.StartUrl = url;
+        tab.CurrentUrl = url;
 
         mDockWindowService.OpenDocument(tab);
         mDockWindowService.ActivateDocument(tab);

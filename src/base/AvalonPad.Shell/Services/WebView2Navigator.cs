@@ -48,14 +48,14 @@ public interface IBrowserNavigator
 public sealed class WebView2Navigator : IBrowserNavigator
 {
     private WebView2? mWebView;
-    private BrowserDocumentViewModel? mViewModel;
+    private BrowserViewModel? mViewModel;
     private bool mEventsAttached;
 
     /// <summary>
     /// Подставить VM. Вызывается конструктором VM сразу после создания пары
     /// «VM + мост»; подключение задним числом больше не требуется.
     /// </summary>
-    public void SetViewModel(BrowserDocumentViewModel viewModel) => mViewModel = viewModel;
+    public void SetViewModel(BrowserViewModel viewModel) => mViewModel = viewModel;
 
     /// <summary>
     /// Привязать мост к контролу WebView2 конкретного вида. Вызывается видом
@@ -155,11 +155,7 @@ public sealed class WebView2Navigator : IBrowserNavigator
 
     public string? CurrentUrl => mWebView?.Source?.ToString();
 
-    public void Navigate(string url)
-    {
-        if (mWebView is not null)
-            mWebView.Source = new Uri(url);
-    }
+    public void Navigate(string url) => mWebView?.Source = new Uri(url);
 
     public void GoBack() => mWebView?.GoBack();
 

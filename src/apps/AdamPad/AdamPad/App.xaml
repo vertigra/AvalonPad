@@ -27,7 +27,7 @@
                  о виде документа — по-прежнему на стороне приложения.
                  Шаблон базового типа остаётся для вкладок, восстановленных
                  из workspace.json старых версий (п. 6.7). -->
-            <DataTemplate DataType="{x:Type shellvm:BrowserDocumentViewModel}">
+            <DataTemplate DataType="{x:Type shellvm:BrowserViewModel}">
                 <shellviews:BrowserView />
             </DataTemplate>
 

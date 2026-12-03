@@ -3,10 +3,8 @@ using AvalonPad.Core.AvalonDock.Services;
 using AvalonPad.Core.AvalonDock.ViewModels;
 using AvalonPad.Core.ViewModels;
 using CommunityToolkit.Mvvm.ComponentModel;
-using System;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
-using System.Linq;
 using System.Reflection;
 
 namespace AvalonPad.Shell.ViewModels;
@@ -36,8 +34,7 @@ public partial class PropertiesToolboxViewModel : BaseToolboxViewModel
     private readonly IDockWindowService mDockWindowService;
     private AvalonDocumentViewModel? mTrackedDocument;
 
-    public PropertiesToolboxViewModel(IDockWindowService dockWindowService)
-        : base("Свойства", nameof(PropertiesToolboxViewModel))
+    public PropertiesToolboxViewModel(IDockWindowService dockWindowService): base("Свойства", nameof(PropertiesToolboxViewModel))
     {
         mDockWindowService = dockWindowService;
         PreferredSide = AnchorSide.Right;
@@ -46,7 +43,9 @@ public partial class PropertiesToolboxViewModel : BaseToolboxViewModel
         Rebuild(mDockWindowService.ActiveDocument);
     }
 
-    /// <summary>Свойства активного документа (строки таблицы панели).</summary>
+    /// <summary>
+    /// Свойства активного документа (строки таблицы панели).
+    /// </summary>
     public ObservableCollection<PropertyItemViewModel> Properties { get; } = [];
 
     [ObservableProperty]
@@ -77,10 +76,9 @@ public partial class PropertiesToolboxViewModel : BaseToolboxViewModel
         if (ReferenceEquals(mTrackedDocument, document))
             return;
 
-        if (mTrackedDocument is not null)
-            mTrackedDocument.PropertyChanged -= OnDocumentPropertyChanged;
-
+        mTrackedDocument?.PropertyChanged -= OnDocumentPropertyChanged;
         mTrackedDocument = document;
+
         Properties.Clear();
 
         if (document is null)

@@ -139,13 +139,13 @@ public sealed partial class MainViewModel : MainViewModelBase
         // непустой Url, иначе вкладка ушла бы на стартовую базового типа
         if (!string.IsNullOrWhiteSpace(url))
         {
-            doc.HomeUrl = url;
-            doc.Url = url;
+            doc.StartUrl = url;
+            doc.CurrentUrl = url;
         }
 
         mDockWindowService.OpenDocument(doc);
         mDockWindowService.ActivateDocument(doc);
 
-        mLogService.LogInformation($"Открыта вкладка браузера: {doc.HomeUrl}");
+        mLogService.LogInformation($"Открыта вкладка браузера: {doc.StartUrl}");
     }
 }

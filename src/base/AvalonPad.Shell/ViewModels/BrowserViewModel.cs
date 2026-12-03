@@ -26,17 +26,25 @@ namespace AvalonPad.Shell.ViewModels;
 /// docs/architecture.md): контейнер выдаёт его вместе с VM, конструктор
 /// принимает его параметром; вид привязывает мост к своему контролу.
 /// </summary>
-public partial class BrowserDocumentViewModel : AvalonDocumentViewModel, IPersistableDocument
+public partial class BrowserViewModel : AvalonDocumentViewModel, IPersistableDocument
 {
-    /// <summary>Домашняя страница новой вкладки по умолчанию.</summary>
-    public const string DefaultHomeUrl = "https://www.bing.com";
+    /// <summary>
+    /// Домашняя страница новой вкладки по умолчанию.
+    /// </summary>
+    private const string DefaultStartUrl = "https://www.google.com";
 
-    public BrowserDocumentViewModel(WebView2Navigator navigator)
+    /// <summary>
+    /// Ссылки target="_blank" (NewWindowRequested) не открывают внешнее окно:
+    /// событие уходит приложению, и оно решает — новая вкладка, панель и т.д.
+    /// </summary>
+    public event EventHandler<string>? OpenInNewTabRequested;
+
+    public BrowserViewModel(WebView2Navigator navigator)
     {
         Title = "Новая вкладка";
-        ToolTip = DefaultHomeUrl;
-        Url = DefaultHomeUrl;
-        AddressText = DefaultHomeUrl;
+        ToolTip = DefaultStartUrl;
+        CurrentUrl = DefaultStartUrl;
+        AddressText = DefaultStartUrl;
 
         // Мост выдаётся контейнером вместе с VM (transient, п. 6.8) и
         // связывается с ней сразу; вид найдёт его через Navigator и
@@ -46,13 +54,6 @@ public partial class BrowserDocumentViewModel : AvalonDocumentViewModel, IPersis
     }
 
     /// <summary>
-    /// Стартовая страница этой вкладки. Приложение может задать свою
-    /// при создании документа; при восстановлении из workspace не меняется.
-    /// </summary>
-    [Description("Стартовая страница вкладки (домашняя)")]
-    public string HomeUrl { get; set; } = DefaultHomeUrl;
-
-    /// <summary>
     /// Мост к веб-контролу. Выдаётся контейнером вместе с VM (transient-сервис
     /// WebView2Navigator, п. 6.8); вид привязывает его к своему контролу в
     /// Loaded. До привязки контрола команды навигации безопасно ничего
@@ -60,20 +61,37 @@ public partial class BrowserDocumentViewModel : AvalonDocumentViewModel, IPersis
     /// </summary>
     public IBrowserNavigator Navigator { get; }
 
-    /// <summary>Текущий адрес страницы (синхронизируется видом из WebView2).
-    /// Правка через панель не выполняет навигацию — переход в адресной строке вкладки.</summary>
+    /// <summary>
+    /// Стартовая страница этой вкладки. Приложение может задать свою
+    /// при создании документа; при восстановлении из workspace не меняется.
+    /// </summary>
+    [Category("Urls")]
+    [ReadOnly(true)]
+    [Description("Стартовая страница вкладки")]
+    public string StartUrl { get; set; } = DefaultStartUrl;
+
+
+    /// <summary>
+    /// Текущий адрес страницы (синхронизируется видом из WebView2).
+    /// Правка через панель не выполняет навигацию — переход в адресной строке вкладки.
+    /// </summary>
+    [Category("Urls")]
     [ReadOnly(true)]
     [ObservableProperty]
-    public partial string Url { get; set; }
+    public partial string CurrentUrl { get; set; }
 
-    /// <summary>Содержимое адресной строки (то, что пользователь видит и правит).
-    /// В панели «Свойства» не показывается — дублирует Url, редактируется там.</summary>
+    /// <summary>
+    /// Содержимое адресной строки (то, что пользователь видит и правит).
+    /// В панели «Свойства» не показывается — дублирует Url, редактируется там.
+    /// </summary>
     [Browsable(false)]
     [ObservableProperty]
-    public partial string AddressText { get; set; }
+    public virtual partial string AddressText { get; set; }
 
-    /// <summary>Есть ли страница в истории назад. Управляется видом (WebView2).</summary>
-    [ReadOnly(true)]
+    /// <summary>
+    /// Есть ли страница в истории назад. Управляется видом (WebView2).
+    /// </summary>
+    [Category("Navigation")]
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(GoBackCommand))]
     public partial bool CanGoBack { get; set; }
@@ -91,19 +109,13 @@ public partial class BrowserDocumentViewModel : AvalonDocumentViewModel, IPersis
     public partial bool IsLoading { get; set; }
 
     /// <summary>
-    /// Ссылки target="_blank" (NewWindowRequested) не открывают внешнее окно:
-    /// событие уходит приложению, и оно решает — новая вкладка, панель и т.д.
-    /// </summary>
-    public event EventHandler<string>? OpenInNewTabRequested;
-
-    /// <summary>
     /// Начальная навигация вкладки: восстановленный Url или HomeUrl.
     /// Вызывается мостом после инициализации WebView2. Повторно
     /// пересозданный вид не перезагружает страницу, если контрол уже на ней.
     /// </summary>
     public void BeginNavigation()
     {
-        string target = string.IsNullOrWhiteSpace(Url) ? HomeUrl : Url;
+        string target = string.IsNullOrWhiteSpace(CurrentUrl) ? StartUrl : CurrentUrl;
 
         if (string.Equals(Navigator.CurrentUrl, target, StringComparison.Ordinal))
             return;
@@ -128,7 +140,7 @@ public partial class BrowserDocumentViewModel : AvalonDocumentViewModel, IPersis
         if (string.IsNullOrEmpty(url))
             return;
 
-        Url = url;
+        CurrentUrl = url;
         AddressText = url;
         ToolTip = url;
     }
@@ -141,7 +153,7 @@ public partial class BrowserDocumentViewModel : AvalonDocumentViewModel, IPersis
     private void Go() => NavigateTo(AddressText);
 
     [RelayCommand]
-    private void GoHome() => NavigateTo(HomeUrl);
+    private void GoHome() => NavigateTo(StartUrl);
 
     [RelayCommand(CanExecute = nameof(CanGoBackInternal))]
     private void GoBack() => Navigator.GoBack();
@@ -158,7 +170,7 @@ public partial class BrowserDocumentViewModel : AvalonDocumentViewModel, IPersis
     [RelayCommand]
     private void OpenExternal()
     {
-        if (string.IsNullOrWhiteSpace(Url))
+        if (string.IsNullOrWhiteSpace(CurrentUrl))
             return;
 
         try
@@ -166,7 +178,7 @@ public partial class BrowserDocumentViewModel : AvalonDocumentViewModel, IPersis
             // shell-execute: откроется системный браузер по умолчанию.
             // VM сознательно без сервисов (она — базовый тип Shell), поэтому
             // редкий сбой запуска внешнего браузера не логируется и не критичен.
-            Process.Start(new ProcessStartInfo(Url) { UseShellExecute = true });
+            Process.Start(new ProcessStartInfo(CurrentUrl) { UseShellExecute = true });
         }
         catch (Exception)
         {
@@ -188,8 +200,7 @@ public partial class BrowserDocumentViewModel : AvalonDocumentViewModel, IPersis
 
         string trimmed = url.Trim();
 
-        if (!Uri.TryCreate(trimmed, UriKind.Absolute, out Uri? uri)
-            || (uri.Scheme != Uri.UriSchemeHttp && uri.Scheme != Uri.UriSchemeHttps))
+        if (!Uri.TryCreate(trimmed, UriKind.Absolute, out Uri? uri) || (uri.Scheme != Uri.UriSchemeHttp && uri.Scheme != Uri.UriSchemeHttps))
         {
             trimmed = $"{Uri.UriSchemeHttps}://{trimmed}";
         }
@@ -202,15 +213,15 @@ public partial class BrowserDocumentViewModel : AvalonDocumentViewModel, IPersis
     public void SaveState(WorkspaceDocument state)
     {
         // URL вкладки хранится в поле Content (FilePath занят файловыми документами).
-        state.Content = string.IsNullOrWhiteSpace(Url) ? HomeUrl : Url;
+        state.Content = string.IsNullOrWhiteSpace(CurrentUrl) ? StartUrl : CurrentUrl;
     }
 
     public void LoadState(WorkspaceDocument state)
     {
         ContentId = state.ContentId;
         Title = string.IsNullOrWhiteSpace(state.Title) ? "Новая вкладка" : state.Title;
-        Url = string.IsNullOrWhiteSpace(state.Content) ? HomeUrl : state.Content;
-        AddressText = Url;
-        ToolTip = Url;
+        CurrentUrl = string.IsNullOrWhiteSpace(state.Content) ? StartUrl : state.Content;
+        AddressText = CurrentUrl;
+        ToolTip = CurrentUrl;
     }
 }
