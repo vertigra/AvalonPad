@@ -205,9 +205,10 @@ WPF-каркас, который приложения наследуют и ис
 - строки таблицы — публичные свойства «простых» типов: строки, числа, bool, перечисления, DateTime/TimeSpan/Guid (и nullable-варианты); сервисы, команды, коллекции в панель не попадают;
 - что скрыть и что запретить к правке, решает сам документ стандартными атрибутами `System.ComponentModel`: `[Browsable(false)]`, `[ReadOnly(true)]`, `[DisplayName]`, `[Description]`, `[Category]`;
 - правимые: строки и числа (TextBox, коммит при потере фокуса), bool (CheckBox); запись через `PropertyInfo` поднимает `PropertyChanged` — все представления документа реагируют как на обычное изменение;
+- read-only bool (`[ReadOnly(true)]`, нет сеттера, вычисляемая строка с typeName «bool») показывает **заблокированный флажок** (`EditorKind.BooleanReadOnly`) — состояние видно, правка исключена (`IsEnabled=false`, `Mode=OneWay`); остальные read-only значения — текст (`EditorKind.ReadOnly`);
 - значения живые: при каждом `PropertyChanged` активного документа панель перечитывает их (Url, CanGoBack, IsLoading браузера; Content и IsModified редактора);
 - **точки расширения**: (1) `protected virtual BuildPropertyRows` — наследник приложения вызывает базу и добавляет свои строки; (2) слот `ExtensionContent` (object) — наследник подставляет свою VM, рендер — DataTemplate приложения по её типу; пустой слот не занимает места; (3) полное переопределение вида — свой UserControl + DataTemplate по типу наследника VM;
-- `PropertyItemViewModel(имя, делегат значения, имя типа)` — вычисляемая строка «только чтение», пересчитывается при каждом `PropertyChanged` документа.
+- `PropertyItemViewModel(имя, делегат значения, имя типа)` — вычисляемая строка «только чтение» (typeName «bool»/«bool?» — заблокированный флажок), пересчитывается при каждом `PropertyChanged` документа.
 
 Базовые виды панелей Shell: `PropertiesToolView`, `OutputToolView`, `SettingsView` — DataTemplates приложений по умолчанию.
 
@@ -335,9 +336,9 @@ MainViewModelBase.OnWindowLoaded(window) → PersistenceService.Restore(window)
 
 ## Документация
 
-- [docs/architecture.md](docs/architecture.md) — архитектура монорепы, правило «куда класть новый код», сценарии расширения (пп. 6.1–6.8), подводные камни, принятые решения.
+- [docs/architecture.md](docs/architecture.md) — архитектура монорепы, правило «куда класть новый код», сценарии расширения (пп. 6.1–6.9), подводные камни, принятые решения.
 - [docs/code-review.md](docs/code-review.md) — аудит кода (26.11.2026) с последующими статусами пунктов.
 
 ---
 
-*README актуализирован по состоянию ветки `sandbox-state` на 02.12.2026; все описания сверены с фактическим кодом репозитория. Стиль согласован с `docs/architecture.md`.*
+*README актуализирован по состоянию ветки `sandbox-state` на 03.12.2026; все описания сверены с фактическим кодом репозитория. Стиль согласован с `docs/architecture.md`.*
