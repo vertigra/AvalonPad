@@ -106,13 +106,13 @@
                                     <ColumnDefinition Width="120" />
                                     <ColumnDefinition Width="*" />
                                 </Grid.ColumnDefinitions>
-
+                                
                                 <TextBlock Grid.Column="0"
                                            Text="{Binding DisplayName}"
                                            TextTrimming="CharacterEllipsis"
                                            VerticalAlignment="Center"
                                            ToolTip="{Binding Hint}" />
-
+                                
                                 <!-- Content="{Binding}" обязателен: ContentTemplate
                                      применяется к Content, и вложенный DataTemplate
                                      берёт DataContext из него. Без этого Content=null
