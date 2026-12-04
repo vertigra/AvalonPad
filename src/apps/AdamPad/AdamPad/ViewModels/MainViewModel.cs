@@ -1,13 +1,14 @@
+using AdamPad.Factories;
 using AvalonPad.Core.AvalonDock.Services;
 using AvalonPad.Core.Services;
 using AvalonPad.Core.Services.AvalonDock;
 using AvalonPad.Shell.Services;
 using AvalonPad.Shell.ViewModels;
-using AdamPad.Factories;
 using CommunityToolkit.Mvvm.Input;
 using CommunityToolkit.Mvvm.Messaging;
 using System;
 using System.Linq;
+using System.Reflection.Metadata;
 
 namespace AdamPad.ViewModels;
 
@@ -19,7 +20,7 @@ namespace AdamPad.ViewModels;
 /// </summary>
 public sealed partial class MainViewModel : MainViewModelBase
 {
-    private readonly IEditorTabViewModelFactory mEditorFactory;
+    //private readonly IEditorTabViewModelFactory mEditorFactory;
     private readonly IFileService mFileService;
     private readonly IDockWindowService mDockWindowService;
     private readonly IToolboxService mToolboxService;
@@ -34,14 +35,14 @@ public sealed partial class MainViewModel : MainViewModelBase
         IPersistenceService persistenceService,
         ILogService<MainViewModelBase> logService,
         IMessenger messenger,
-        IEditorTabViewModelFactory editorFactory,
+        //IEditorTabViewModelFactory editorFactory,
         IFileService fileService,
         IDialogService dialogService,
         ILogService<MainViewModel> typedLogService,
         IDocumentCatalog documentCatalog)
         : base(toolboxService, themeService, dockWindowService, persistenceService, logService, messenger)
     {
-        mEditorFactory = editorFactory;
+        //mEditorFactory = editorFactory;
         mFileService = fileService;
         mDockWindowService = dockWindowService;
         mToolboxService = toolboxService;
@@ -71,7 +72,11 @@ public sealed partial class MainViewModel : MainViewModelBase
     [RelayCommand]
     private void NewDocument()
     {
-        var doc = mEditorFactory.CreateNew("Новый документ", $"Содержимое документа.\r\nСоздан: {DateTime.Now:G}");
+        //var doc = mEditorFactory.CreateNew("Новый документ", $"Содержимое документа.\r\nСоздан: {DateTime.Now:G}");
+        var doc = mDocumentCatalog.Create<EditorTabViewModel>();
+        doc.Title = "Новый документ";
+        doc.Content = $"Содержимое документа.\r\nСоздан: {DateTime.Now:G}";
+        doc.IsModified = false;
 
         mDockWindowService.OpenDocument(doc);
         mDockWindowService.ActivateDocument(doc);
@@ -100,7 +105,9 @@ public sealed partial class MainViewModel : MainViewModelBase
 
         try
         {
-            EditorTabViewModel doc = mEditorFactory.CreateFromFile(path);
+            var doc = mDocumentCatalog.Create<EditorTabViewModel>();
+            doc.LoadFile(path);
+            //EditorTabViewModel doc = mEditorFactory.CreateFromFile(path);
 
             mDockWindowService.OpenDocument(doc);
             mDockWindowService.ActivateDocument(doc);

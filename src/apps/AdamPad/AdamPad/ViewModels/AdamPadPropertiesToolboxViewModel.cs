@@ -23,8 +23,7 @@ namespace AdamPad.ViewModels;
 /// </summary>
 public sealed class AdamPadPropertiesToolboxViewModel : PropertiesToolboxViewModel
 {
-    public AdamPadPropertiesToolboxViewModel(IDockWindowService dockWindowService, DocumentStatsViewModel documentStats)
-        : base(dockWindowService)
+    public AdamPadPropertiesToolboxViewModel(IDockWindowService dockWindowService, DocumentStatsViewModel documentStats): base(dockWindowService)
     {
         // Слот дополнения разметки: и базовый вид Shell, и собственный вид
         // приложения показывают этот блок под таблицей свойств; пустой слот

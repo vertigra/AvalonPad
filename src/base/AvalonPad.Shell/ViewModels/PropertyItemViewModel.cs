@@ -68,6 +68,8 @@ public sealed partial class PropertyItemViewModel : ObservableObject
 
         DisplayName = property.GetCustomAttribute<DisplayNameAttribute>()?.DisplayName ?? property.Name;
         Description = property.GetCustomAttribute<DescriptionAttribute>()?.Description ?? string.Empty;
+
+
         Category = property.GetCustomAttribute<CategoryAttribute>()?.Category ?? string.Empty;
         TypeName = FriendlyTypeName(property.PropertyType);
         IsEditable = property.CanWrite && !(property.GetCustomAttribute<ReadOnlyAttribute>()?.IsReadOnly ?? false)
@@ -116,7 +118,8 @@ public sealed partial class PropertyItemViewModel : ObservableObject
         DisplayName = displayName;
         Description = string.Empty;
         TypeName = typeName;
-        Category = category ?? string.Empty;
+
+        Category = category;
         IsEditable = false;
         Hint = typeName;
 

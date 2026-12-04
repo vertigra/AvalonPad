@@ -75,7 +75,7 @@ public partial class BrowserViewModel : AvalonDocumentViewModel, IPersistableDoc
     /// Текущий адрес страницы (синхронизируется видом из WebView2).
     /// Правка через панель не выполняет навигацию — переход в адресной строке вкладки.
     /// </summary>
-    [Category("Urls")]
+    //[Category("Urls")]
     [ReadOnly(true)]
     [ObservableProperty]
     public partial string CurrentUrl { get; set; }
@@ -84,14 +84,14 @@ public partial class BrowserViewModel : AvalonDocumentViewModel, IPersistableDoc
     /// Содержимое адресной строки (то, что пользователь видит и правит).
     /// В панели «Свойства» не показывается — дублирует Url, редактируется там.
     /// </summary>
-    [Browsable(false)]
+    [Browsable(true)]
     [ObservableProperty]
     public virtual partial string AddressText { get; set; }
 
     /// <summary>
     /// Есть ли страница в истории назад. Управляется видом (WebView2).
     /// </summary>
-    [Category("Navigation")]
+    //[Category("Navigation")]
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(GoBackCommand))]
     public partial bool CanGoBack { get; set; }
@@ -192,7 +192,9 @@ public partial class BrowserViewModel : AvalonDocumentViewModel, IPersistableDoc
     private bool CanGoForwardInternal() => CanGoForward;
     private bool IsLoadingInternal() => IsLoading;
 
-    /// <summary>Навигация с поправкой ввода: без схемы — добавить https://.</summary>
+    /// <summary>
+    /// Навигация с поправкой ввода: без схемы — добавить https://.
+    /// </summary>
     private void NavigateTo(string? url)
     {
         if (string.IsNullOrWhiteSpace(url))

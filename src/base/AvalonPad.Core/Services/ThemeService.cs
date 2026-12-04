@@ -24,7 +24,6 @@ public interface IThemeService : INotifyPropertyChanged
     void ApplyTheme(string name);
 }
 
-
 public sealed partial class ThemeService : ObservableObject, IThemeService
 {
     private readonly IDockingManagerProvider mManagerProvider;

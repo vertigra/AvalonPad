@@ -129,7 +129,7 @@ public partial class App : Application
                 // Специализированная фабрика редактора: создаёт документы через
                 // DocumentCatalog (единый путь с восстановлением workspace),
                 // сама только настраивает экземпляр
-                services.AddSingleton<IEditorTabViewModelFactory, EditorTabViewModelFactory>();
+                //services.AddSingleton<IEditorTabViewModelFactory, EditorTabViewModelFactory>();
 
                 // Каталог документов: какие типы восстанавливать из workspace.json
                 // (PersistenceService конкретных типов не знает)

@@ -28,8 +28,9 @@ public sealed partial class EditorTabViewModel : BaseDocumentViewModel, IPersist
         mLogService = logService;
     }
 
-    /// <summary>Содержимое документа. Правится в редакторе; в панели свойств
-    /// скрыто ([Browsable(false)]) — иначе весь текст дублируется в таблице.</summary>
+    /// <summary>
+    /// Содержимое документа.
+    /// </summary>
     [Browsable(false)]
     [ObservableProperty]
     public partial string Content { get; set; } = string.Empty;
@@ -39,7 +40,9 @@ public sealed partial class EditorTabViewModel : BaseDocumentViewModel, IPersist
     // мы временно сбрасываем этот флаг в методе LoadFile ниже.
     partial void OnContentChanging(string value) => IsModified = true;
 
-    /// <summary>Путь файла. Управляется приложением (открытие/сохранение), править в панели нельзя.</summary>
+    /// <summary>
+    /// Путь файла. Управляется приложением (открытие/сохранение)
+    /// </summary>
     [ReadOnly(true)]
     [ObservableProperty]
     public partial string FilePath { get; set; } = string.Empty;

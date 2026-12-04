@@ -5,6 +5,7 @@ namespace AvalonPad.Core.AvalonDock.ViewModels;
 
 /// <summary>
 /// Базовая виев модель для документов в понимании Avalon Dock
+/// Док по атрибутам avalonpad-property-attributes.md
 /// </summary>
 public partial class AvalonDocumentViewModel : ObservableObject
 {
@@ -45,7 +46,9 @@ public partial class AvalonDocumentViewModel : ObservableObject
     [ReadOnly(true)]
     public virtual partial string ToolTip { get; set; } = string.Empty;
 
-    /// <summary>Активна ли вкладка. Управляется оболочкой (AvalonDock).</summary>
+    /// <summary>
+    /// Активна ли вкладка. Управляется оболочкой (AvalonDock).
+    /// </summary>
     [ObservableProperty]
     [Browsable(false)]
     public virtual partial bool IsActive { get; set; }

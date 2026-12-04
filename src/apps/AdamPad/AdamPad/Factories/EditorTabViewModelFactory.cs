@@ -17,11 +17,13 @@ namespace AdamPad.Factories;
 public interface IEditorTabViewModelFactory
 {
     /// <summary>
-    /// Создать новый документ с заданным заголовком и содержимым. Увеличивает счетчик открытых докуметов 
+    /// Создать новый документ с заданным заголовком и содержимым
     /// </summary>
     EditorTabViewModel CreateNew(string title, string content);
 
-    /// <summary>Создать документ и загрузить в него содержимое файла.</summary>
+    /// <summary>
+    /// Создать документ и загрузить в него содержимое файла.
+    /// </summary>
     EditorTabViewModel CreateFromFile(string filePath);
 
 }

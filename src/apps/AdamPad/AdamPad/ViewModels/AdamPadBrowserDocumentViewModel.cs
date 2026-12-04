@@ -41,7 +41,7 @@ public sealed class AdamPadBrowserDocumentViewModel : BrowserViewModel
         OpenInNewTabRequested += OnOpenInNewTabRequested;
     }
 
-    public override string AddressText { get => base.AddressText; set => base.AddressText = value; }
+    //public override string AddressText { get => base.AddressText; set => base.AddressText = value; }
 
     private void OnOpenInNewTabRequested(object? sender, string url)
     {
