@@ -16,7 +16,7 @@ public sealed class PersistenceService : IPersistenceService
     private readonly IDockingManagerProvider mDockingManager;
     private readonly ILayoutSerializerService mLayoutSerializer;
     private readonly IWorkspaceService mWorkspaceService;
-    private readonly IDocumentCatalog mCatalog;
+    private readonly IDocumentsFactory mCatalog;
     private readonly IDockWindowService mDockWindowService;
     private readonly ISettingsService mSettingsService;
     private readonly ILogService<PersistenceService> mLoggerService;
@@ -29,7 +29,7 @@ public sealed class PersistenceService : IPersistenceService
         IDockingManagerProvider managerProvider,
         ILayoutSerializerService layoutSerializer,
         IWorkspaceService workspaceService,
-        IDocumentCatalog documentCatalog,
+        IDocumentsFactory documentCatalog,
         IDockEventBinder dockEventBinder,
         ISettingsService settingsService,
         IDockWindowService dockWindowService,

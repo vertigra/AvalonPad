@@ -6,6 +6,7 @@ namespace AvalonPad.Core.AvalonDock.ViewModels;
 /// <summary>
 /// Базовая виев модель для документов в понимании Avalon Dock
 /// Док по атрибутам avalonpad-property-attributes.md
+/// Для изменения атрибутов следует переопределить поле в наследнике
 /// </summary>
 public partial class AvalonDocumentViewModel : ObservableObject
 {
@@ -44,6 +45,7 @@ public partial class AvalonDocumentViewModel : ObservableObject
 
     [ObservableProperty]
     [ReadOnly(true)]
+    [Browsable(false)]
     public virtual partial string ToolTip { get; set; } = string.Empty;
 
     /// <summary>

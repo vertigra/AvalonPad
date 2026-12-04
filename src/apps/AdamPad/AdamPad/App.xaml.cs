@@ -1,11 +1,9 @@
-using AvalonPad.Core.AvalonDock.Services;
-using AvalonPad.Core.Models;
-using AvalonPad.Core.Services;
-using AvalonPad.Core.Services.AvalonDock;
 using AdamPad.Core.Models;
-using AdamPad.Factories;
 using AdamPad.Services;
 using AdamPad.ViewModels;
+using AvalonPad.Core.AvalonDock.Services;
+using AvalonPad.Core.Services;
+using AvalonPad.Core.Services.AvalonDock;
 using AvalonPad.Shell.Extensions;
 using AvalonPad.Shell.Services;
 using AvalonPad.Shell.ViewModels;
@@ -126,14 +124,9 @@ public partial class App : Application
                 // Сервис управления панелями (Toolbox)
                 services.AddSingleton<IToolboxService, ToolboxService>();
 
-                // Специализированная фабрика редактора: создаёт документы через
-                // DocumentCatalog (единый путь с восстановлением workspace),
-                // сама только настраивает экземпляр
-                //services.AddSingleton<IEditorTabViewModelFactory, EditorTabViewModelFactory>();
-
                 // Каталог документов: какие типы восстанавливать из workspace.json
                 // (PersistenceService конкретных типов не знает)
-                services.AddSingleton<IDocumentCatalog, DocumentCatalog>();
+                services.AddSingleton<IDocumentsFactory, DocumentsFactory>();
 
                 // Сервис по управлению документами
                 services.AddSingleton<IDockWindowService, DockWindowService>();
@@ -147,7 +140,7 @@ public partial class App : Application
                 // вкладки создаются этим типом; политика target="_blank" — в самом
                 // наследнике. Базовый тип оставлен для workspace.json старых версий
                 services.AddTransient<AdamPadBrowserDocumentViewModel>();
-                services.AddTransient<BrowserViewModel>();
+                services.AddTransient<BaseBrowserViewModel>();
 
                 services.AddSingleton<SettingsViewModel>();
 

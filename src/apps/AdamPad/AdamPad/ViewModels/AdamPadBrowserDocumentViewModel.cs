@@ -7,12 +7,12 @@ namespace AdamPad.ViewModels;
 
 /// <summary>
 /// Вкладка браузера AdamPad — наследник базового документа-браузера Shell
-/// (<see cref="BrowserViewModel"/>, docs/architecture.md, п. 6.7).
+/// (<see cref="BaseBrowserViewModel"/>, docs/architecture.md, п. 6.7).
 /// База ничего не знает о приложении: предметная политика вкладки живёт
 /// здесь — та же схема, что у панели «Свойства» (пп. 6.5–6.6).
 ///
 /// Политика AdamPad: ссылки target="_blank" (событие
-/// <see cref="BrowserViewModel.OpenInNewTabRequested"/>) открываются
+/// <see cref="BaseBrowserViewModel.OpenInNewTabRequested"/>) открываются
 /// НОВОЙ вкладкой этого же типа через каталог (п. 6.4, без new). Подписка
 /// ставится в конструкторе, поэтому работает и для вкладок, восстановленных
 /// из workspace.json, — раньше подписку ставил только MainViewModel, и у
@@ -25,14 +25,14 @@ namespace AdamPad.ViewModels;
 /// ContentId наследуется от базы, поэтому сохранённые layout/workspace
 /// продолжают подхватывать вкладки без изменений.
 /// </summary>
-public sealed class AdamPadBrowserDocumentViewModel : BrowserViewModel
+public sealed class AdamPadBrowserDocumentViewModel : BaseBrowserViewModel
 {
     private readonly IDockWindowService mDockWindowService;
-    private readonly IDocumentCatalog mDocumentCatalog;
+    private readonly IDocumentsFactory mDocumentCatalog;
     private readonly ILogService<AdamPadBrowserDocumentViewModel> mLogService;
 
     public AdamPadBrowserDocumentViewModel(WebView2Navigator navigator, IDockWindowService dockWindowService, 
-        IDocumentCatalog documentCatalog, ILogService<AdamPadBrowserDocumentViewModel> logService) : base(navigator)
+        IDocumentsFactory documentCatalog, ILogService<AdamPadBrowserDocumentViewModel> logService) : base(navigator)
     {
         mDockWindowService = dockWindowService;
         mDocumentCatalog = documentCatalog;

@@ -12,11 +12,21 @@ namespace AvalonPad.Shell.Services;
 /// </summary>
 public interface IBrowserNavigator
 {
-    /// <summary>Текущий адрес контрола (или null, если ещё не выполнялась навигация).</summary>
+    /// <summary>
+    /// Текущий адрес контрола (или null, если ещё не выполнялась навигация).
+    /// </summary>
     string? CurrentUrl { get; }
 
-    /// <summary>Перейти по адресу.</summary>
+    /// <summary>
+    /// Перейти по адресу.
+    /// </summary>
     void Navigate(string url);
+
+    /// <summary>
+    /// Подставить VM. Вызывается конструктором VM сразу после создания пары
+    /// «VM + мост»; подключение задним числом больше не требуется.
+    /// </summary>
+    void SetViewModel(BaseBrowserViewModel viewModel);
 
     void GoBack();
     void GoForward();
@@ -48,14 +58,14 @@ public interface IBrowserNavigator
 public sealed class WebView2Navigator : IBrowserNavigator
 {
     private WebView2? mWebView;
-    private BrowserViewModel? mViewModel;
+    private BaseBrowserViewModel? mViewModel;
     private bool mEventsAttached;
 
     /// <summary>
     /// Подставить VM. Вызывается конструктором VM сразу после создания пары
     /// «VM + мост»; подключение задним числом больше не требуется.
     /// </summary>
-    public void SetViewModel(BrowserViewModel viewModel) => mViewModel = viewModel;
+    public void SetViewModel(BaseBrowserViewModel viewModel) => mViewModel = viewModel;
 
     /// <summary>
     /// Привязать мост к контролу WebView2 конкретного вида. Вызывается видом

@@ -3,7 +3,6 @@ using AvalonPad.Core.AvalonDock.ViewModels;
 using AvalonPad.Shell.Services;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
-using System;
 using System.ComponentModel;
 using System.Diagnostics;
 
@@ -26,7 +25,7 @@ namespace AvalonPad.Shell.ViewModels;
 /// docs/architecture.md): контейнер выдаёт его вместе с VM, конструктор
 /// принимает его параметром; вид привязывает мост к своему контролу.
 /// </summary>
-public partial class BrowserViewModel : AvalonDocumentViewModel, IPersistableDocument
+public partial class BaseBrowserViewModel : AvalonDocumentViewModel, IPersistableDocument
 {
     /// <summary>
     /// Домашняя страница новой вкладки по умолчанию.
@@ -39,7 +38,7 @@ public partial class BrowserViewModel : AvalonDocumentViewModel, IPersistableDoc
     /// </summary>
     public event EventHandler<string>? OpenInNewTabRequested;
 
-    public BrowserViewModel(WebView2Navigator navigator)
+    public BaseBrowserViewModel(IBrowserNavigator navigator)
     {
         Title = "Новая вкладка";
         ToolTip = DefaultStartUrl;

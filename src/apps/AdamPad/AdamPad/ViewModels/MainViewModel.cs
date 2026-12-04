@@ -1,14 +1,11 @@
-using AdamPad.Factories;
 using AvalonPad.Core.AvalonDock.Services;
 using AvalonPad.Core.Services;
 using AvalonPad.Core.Services.AvalonDock;
-using AvalonPad.Shell.Services;
 using AvalonPad.Shell.ViewModels;
 using CommunityToolkit.Mvvm.Input;
 using CommunityToolkit.Mvvm.Messaging;
 using System;
 using System.Linq;
-using System.Reflection.Metadata;
 
 namespace AdamPad.ViewModels;
 
@@ -26,7 +23,7 @@ public sealed partial class MainViewModel : MainViewModelBase
     private readonly IToolboxService mToolboxService;
     private readonly ILogService<MainViewModel> mLogService;
     private readonly IDialogService mDialogService;
-    private readonly IDocumentCatalog mDocumentCatalog;
+    private readonly IDocumentsFactory mDocumentsFactory;
 
     public MainViewModel(
         IToolboxService toolboxService,
@@ -35,20 +32,17 @@ public sealed partial class MainViewModel : MainViewModelBase
         IPersistenceService persistenceService,
         ILogService<MainViewModelBase> logService,
         IMessenger messenger,
-        //IEditorTabViewModelFactory editorFactory,
         IFileService fileService,
         IDialogService dialogService,
         ILogService<MainViewModel> typedLogService,
-        IDocumentCatalog documentCatalog)
-        : base(toolboxService, themeService, dockWindowService, persistenceService, logService, messenger)
+        IDocumentsFactory documentFactory) : base(toolboxService, themeService, dockWindowService, persistenceService, logService, messenger)
     {
-        //mEditorFactory = editorFactory;
         mFileService = fileService;
         mDockWindowService = dockWindowService;
         mToolboxService = toolboxService;
         mLogService = typedLogService;
         mDialogService = dialogService;
-        mDocumentCatalog = documentCatalog;
+        mDocumentsFactory = documentFactory;
 
         // Панели AdamPad (до восстановления workspace): «Свойства» — свой
         // наследник базовой панели Shell с предметными строками приложения
@@ -57,6 +51,7 @@ public sealed partial class MainViewModel : MainViewModelBase
         // Файл: пункты приложения, затем стандартные пункты Shell
         FileMenuItems.Add(new MenuItemViewModel("Новый документ", NewDocumentCommand, "Ctrl+N"));
         FileMenuItems.Add(new MenuItemViewModel("Открыть файл...", OpenFileCommand, "Ctrl+O"));
+
         // Своё приложение-браузер AdamPad — наследник базового типа Shell
         // (п. 6.7): пункт меню, регистрация в DI + каталоге, DataTemplate
         FileMenuItems.Add(new MenuItemViewModel("Новая вкладка браузера", OpenBrowserTabCommand, "Ctrl+T"));
@@ -72,8 +67,7 @@ public sealed partial class MainViewModel : MainViewModelBase
     [RelayCommand]
     private void NewDocument()
     {
-        //var doc = mEditorFactory.CreateNew("Новый документ", $"Содержимое документа.\r\nСоздан: {DateTime.Now:G}");
-        var doc = mDocumentCatalog.Create<EditorTabViewModel>();
+        var doc = mDocumentsFactory.Create<EditorTabViewModel>();
         doc.Title = "Новый документ";
         doc.Content = $"Содержимое документа.\r\nСоздан: {DateTime.Now:G}";
         doc.IsModified = false;
@@ -105,10 +99,9 @@ public sealed partial class MainViewModel : MainViewModelBase
 
         try
         {
-            var doc = mDocumentCatalog.Create<EditorTabViewModel>();
+            var doc = mDocumentsFactory.Create<EditorTabViewModel>();
             doc.LoadFile(path);
-            //EditorTabViewModel doc = mEditorFactory.CreateFromFile(path);
-
+            
             mDockWindowService.OpenDocument(doc);
             mDockWindowService.ActivateDocument(doc);
 
@@ -139,7 +132,7 @@ public sealed partial class MainViewModel : MainViewModelBase
     [RelayCommand]
     private void OpenBrowserTab(string? url)
     {
-        AdamPadBrowserDocumentViewModel doc = mDocumentCatalog.Create<AdamPadBrowserDocumentViewModel>();
+        AdamPadBrowserDocumentViewModel doc = mDocumentsFactory.Create<AdamPadBrowserDocumentViewModel>();
 
         // Приложение настраивает вкладку под себя: своя стартовая страница.
         // Запрошенный адрес — и первый Url тоже: BeginNavigation ведёт на

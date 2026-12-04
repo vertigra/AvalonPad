@@ -13,12 +13,12 @@ namespace AdamPad.Services;
 /// Знание о конкретных документах живёт здесь, а не в PersistenceService (Shell).
 /// Новые типы документов регистрируются методом Register.
 /// </summary>
-public sealed class DocumentCatalog : IDocumentCatalog
+public sealed class DocumentsFactory : IDocumentsFactory
 {
     private readonly Dictionary<string, Func<AvalonDocumentViewModel?>> mFactories = [with(StringComparer.Ordinal)];
     private readonly IServiceProvider mServices;
 
-    public DocumentCatalog(IServiceProvider services)
+    public DocumentsFactory(IServiceProvider services)
     {
         mServices = services;
 
@@ -32,7 +32,7 @@ public sealed class DocumentCatalog : IDocumentCatalog
         // Базовый тип оставлен для workspace.json старых версий: сохранённые
         // вкладки браузера восстанавливаются как BrowserViewModel
         // (рендер — базовый BrowserView из DataTemplate базового типа)
-        Register(typeof(BrowserViewModel).FullName!, () => mServices.GetRequiredService<BrowserViewModel>());
+        Register(typeof(BaseBrowserViewModel).FullName!, () => mServices.GetRequiredService<BaseBrowserViewModel>());
     }
 
     /// <summary>

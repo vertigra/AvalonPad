@@ -131,7 +131,7 @@ public partial class App : Application
 
                 // Каталог документов: какие типы восстанавливать из workspace.json
                 // (PersistenceService конкретных типов не знает)
-                services.AddSingleton<IDocumentCatalog, DocumentCatalog>();
+                services.AddSingleton<IDocumentsFactory, DocumentCatalog>();
 
                 // Сервис по управлению документами
                 services.AddSingleton<IDockWindowService, DockWindowService>();
