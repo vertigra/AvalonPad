@@ -23,7 +23,7 @@ namespace AvalonPad.Shell.ViewModels;
 /// Наследование — и есть контракт «Shell ↔ приложение»: Shell не знает типы
 /// приложений в компиляции, приложение знает Shell и использует всё готовое.
 /// </summary>
-public abstract partial class MainViewModelBase : ObservableObject, IWindowLifecycleAware
+public abstract partial class BaseMainViewModel : ObservableObject, IWindowLifecycleAware
 {
     #region Services
 
@@ -31,17 +31,17 @@ public abstract partial class MainViewModelBase : ObservableObject, IWindowLifec
     private readonly IThemeService mThemeService;
     private readonly IDockWindowService mDockWindowService;
     private readonly IPersistenceService mPersistenceService;
-    private readonly ILogService<MainViewModelBase> mLogService;
+    private readonly ILogService<BaseMainViewModel> mLogService;
     private readonly IMessenger mMessenger;
 
     #endregion
 
-    protected MainViewModelBase(
+    protected BaseMainViewModel(
         IToolboxService toolboxService,
         IThemeService themeService,
         IDockWindowService dockWindowService,
         IPersistenceService persistenceService,
-        ILogService<MainViewModelBase> logService,
+        ILogService<BaseMainViewModel> logService,
         IMessenger messenger)
     {
         mToolboxService = toolboxService;
@@ -70,7 +70,9 @@ public abstract partial class MainViewModelBase : ObservableObject, IWindowLifec
 
     // --- Что обязан определить приложение ---
 
-    /// <summary>Заголовок главного окна (окно биндится на {Binding AppTitle}).</summary>
+    /// <summary>
+    /// Заголовок главного окна (окно биндится на {Binding AppTitle}).
+    /// </summary>
     public abstract string AppTitle { get; }
 
     // --- Пробросы свойств для биндинга ---

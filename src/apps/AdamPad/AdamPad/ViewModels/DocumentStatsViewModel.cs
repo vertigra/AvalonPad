@@ -28,22 +28,31 @@ public sealed partial class DocumentStatsViewModel : ObservableObject
     {
         mDockWindowService = dockWindowService;
         mDockWindowService.PropertyChanged += OnDockPropertyChanged;
+
         Track(dockWindowService.ActiveDocument);
     }
 
-    /// <summary>Есть ли активный редактируемый документ (иначе футер скрыт).</summary>
+    /// <summary>
+    /// Есть ли активный редактируемый документ (иначе футер скрыт).
+    /// </summary>
     [ObservableProperty]
     public partial bool HasEditor { get; private set; }
 
-    /// <summary>Символов в тексте активного редактора.</summary>
+    /// <summary>
+    /// Символов в тексте активного редактора.
+    /// </summary>
     [ObservableProperty]
     public partial string Symbols { get; private set; } = "0";
 
-    /// <summary>Слов в тексте активного редактора.</summary>
+    /// <summary>
+    /// Слов в тексте активного редактора.
+    /// </summary>
     [ObservableProperty]
     public partial string Words { get; private set; } = "0";
 
-    /// <summary>Строк в тексте активного редактора.</summary>
+    /// <summary>
+    /// Строк в тексте активного редактора.
+    /// </summary>
     [ObservableProperty]
     public partial string Lines { get; private set; } = "0";
 
@@ -86,9 +95,7 @@ public sealed partial class DocumentStatsViewModel : ObservableObject
     }
 
     /// <summary>Слова — непустые сегменты, разделённые пробельными символами.</summary>
-    private static int CountWords(string text) => string.IsNullOrWhiteSpace(text)
-        ? 0
-        : text.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries).Length;
+    private static int CountWords(string text) => string.IsNullOrWhiteSpace(text) ? 0 : text.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries).Length;
 
     /// <summary>Строки по переносам; пустой текст — 0 строк.</summary>
     private static int CountLines(string text)

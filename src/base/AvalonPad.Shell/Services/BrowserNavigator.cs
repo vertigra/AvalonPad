@@ -1,6 +1,9 @@
 using AvalonPad.Shell.ViewModels;
+using Microsoft.Extensions.Logging;
 using Microsoft.Web.WebView2.Core;
 using Microsoft.Web.WebView2.Wpf;
+using System.Runtime.CompilerServices;
+using System.Windows.Controls;
 
 namespace AvalonPad.Shell.Services;
 
@@ -55,11 +58,17 @@ public interface IBrowserNavigator
 /// До Attach контрол не привязан: команды IBrowserNavigator — безопасные
 /// no-op, вкладка не падает.
 /// </summary>
-public sealed class WebView2Navigator : IBrowserNavigator
+public sealed partial class BrowserNavigator : IBrowserNavigator
 {
+    private readonly ILogger<BrowserNavigator> mLogger;
     private WebView2? mWebView;
     private BaseBrowserViewModel? mViewModel;
     private bool mEventsAttached;
+
+    public BrowserNavigator(ILogger<BrowserNavigator> logger)
+    {
+        mLogger = logger;
+    }
 
     /// <summary>
     /// Подставить VM. Вызывается конструктором VM сразу после создания пары
@@ -98,8 +107,9 @@ public sealed class WebView2Navigator : IBrowserNavigator
             {
                 await mWebView.EnsureCoreWebView2Async();
             }
-            catch (Exception)
+            catch (Exception ex)
             {
+                LogInitializationError(ex);
                 return false;
             }
         }
@@ -114,12 +124,15 @@ public sealed class WebView2Navigator : IBrowserNavigator
             // События контрола → свойства VM. Подписка один раз на жизнь контрола.
             core.DocumentTitleChanged += OnDocumentTitleChanged;
             core.NewWindowRequested += OnNewWindowRequested;
+
             mWebView.NavigationStarting += OnNavigationStarting;
             mWebView.NavigationCompleted += OnNavigationCompleted;
             mWebView.SourceChanged += OnSourceChanged;
 
             mEventsAttached = true;
         }
+
+        LogBrowserInitialized(core.Environment.BrowserVersionString);
 
         mViewModel.BeginNavigation();
         return true;
@@ -165,13 +178,96 @@ public sealed class WebView2Navigator : IBrowserNavigator
 
     public string? CurrentUrl => mWebView?.Source?.ToString();
 
-    public void Navigate(string url) => mWebView?.Source = new Uri(url);
+    public void Navigate(string url) 
+    {
+        try
+        {
+            if (mWebView is not null)
+            {
+                mWebView.Source = new Uri(url);
+            }
+        }
+        catch(Exception ex)
+        {
+            LogNavigationError(ex, url);
+        }
+        
+    }
 
-    public void GoBack() => mWebView?.GoBack();
+    public void GoBack() 
+    {
+        try
+        {
+            mWebView?.GoBack();
+        }
+        catch (Exception ex)
+        {
+            LogNavigationError(ex);
+        }
+    }
+    
 
-    public void GoForward() => mWebView?.GoForward();
+    public void GoForward() 
+    {
+        try
+        {
+            mWebView?.GoForward();
+        }
+        catch (Exception ex)
+        {
+            LogNavigationError(ex);
+        }
+    }
 
-    public void Reload() => mWebView?.Reload();
+    public void Reload()
+    {
+        try
+        {
+            mWebView?.Reload();
+        }
+        catch (Exception ex)
+        {
+            LogNavigationError(ex);
+        }
+    }
 
-    public void Stop() => mWebView?.Stop();
+    public void Stop() 
+    {
+        try
+        {
+            mWebView?.Stop();
+        }
+        catch (Exception ex)
+        {
+            LogNavigationError(ex);
+        }
+    }
+
+    [LoggerMessage(
+       Level = LogLevel.Error,
+       EventId = 100,
+       Message = "Navigation error in {Operation} (URL: {Url}): {Message}")]
+    private static partial void NavigationError(ILogger logger, string operation, string? url, string message, Exception ex);
+
+    private void LogNavigationError(
+        Exception ex,
+        string? url = null,
+        [CallerMemberName] string operation = "") => NavigationError(mLogger, operation, url ?? CurrentUrl ?? "none", ex.Message, ex);
+
+    [LoggerMessage(
+        Level = LogLevel.Error,
+        EventId = 101,
+        Message = "WebView2 initialization failed: {Message}")]
+
+    private static partial void InitializationError(ILogger logger, string message, Exception ex);
+
+    private void LogInitializationError(Exception ex) => InitializationError(mLogger, ex.Message, ex);
+
+    [LoggerMessage(
+        Level = LogLevel.Debug,
+        EventId = 102,
+        Message = "WebView2 initialized (Runtime version: {Version})")]
+    private static partial void BrowserInitialized(ILogger logger, string version);
+
+    private void LogBrowserInitialized(string version) => BrowserInitialized(mLogger, version);
 }

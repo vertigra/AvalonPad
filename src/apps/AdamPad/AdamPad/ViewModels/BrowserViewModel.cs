@@ -25,14 +25,13 @@ namespace AdamPad.ViewModels;
 /// ContentId наследуется от базы, поэтому сохранённые layout/workspace
 /// продолжают подхватывать вкладки без изменений.
 /// </summary>
-public sealed class AdamPadBrowserDocumentViewModel : BaseBrowserViewModel
+public sealed class BrowserViewModel : BaseBrowserViewModel
 {
     private readonly IDockWindowService mDockWindowService;
     private readonly IDocumentsFactory mDocumentCatalog;
-    private readonly ILogService<AdamPadBrowserDocumentViewModel> mLogService;
+    private readonly ILogService<BrowserViewModel> mLogService;
 
-    public AdamPadBrowserDocumentViewModel(WebView2Navigator navigator, IDockWindowService dockWindowService, 
-        IDocumentsFactory documentCatalog, ILogService<AdamPadBrowserDocumentViewModel> logService) : base(navigator)
+    public BrowserViewModel(IBrowserNavigator navigator, IDockWindowService dockWindowService, IDocumentsFactory documentCatalog, ILogService<BrowserViewModel> logService) : base(navigator)
     {
         mDockWindowService = dockWindowService;
         mDocumentCatalog = documentCatalog;
@@ -41,8 +40,7 @@ public sealed class AdamPadBrowserDocumentViewModel : BaseBrowserViewModel
         OpenInNewTabRequested += OnOpenInNewTabRequested;
     }
 
-    //public override string AddressText { get => base.AddressText; set => base.AddressText = value; }
-
+    
     private void OnOpenInNewTabRequested(object? sender, string url)
     {
         // Новая вкладка того же типа через каталог — единый путь создания
@@ -50,7 +48,7 @@ public sealed class AdamPadBrowserDocumentViewModel : BaseBrowserViewModel
         // и в Url: BeginNavigation ведёт на непустой Url (HomeUrl — запасной
         // адрес пустой вкладки), поэтому вкладка сразу идёт на запрошенную
         // страницу, а не на стартовую базового типа.
-        AdamPadBrowserDocumentViewModel tab = mDocumentCatalog.Create<AdamPadBrowserDocumentViewModel>();
+        BrowserViewModel tab = mDocumentCatalog.Create<BrowserViewModel>();
 
         tab.StartUrl = url;
         tab.CurrentUrl = url;

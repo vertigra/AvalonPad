@@ -43,7 +43,7 @@ public sealed partial class EditorTabViewModel : BaseDocumentViewModel, IPersist
     /// <summary>
     /// Путь файла. Управляется приложением (открытие/сохранение)
     /// </summary>
-    [ReadOnly(true)]
+    [Browsable(false)]
     [ObservableProperty]
     public partial string FilePath { get; set; } = string.Empty;
 

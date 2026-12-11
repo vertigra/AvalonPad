@@ -1,20 +1,17 @@
 <UserControl x:Class="AvalonPad.Shell.Views.BrowserView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:wv2="clr-namespace:Microsoft.Web.WebView2.Wpf;assembly=Microsoft.Web.WebView2.Wpf">
+             xmlns:wv2="clr-namespace:Microsoft.Web.WebView2.Wpf;assembly=Microsoft.Web.WebView2.Wpf"
+             x:Name="Root">
 
-    <!-- Вид базового документа-браузера (Shell). Code-behind — только адаптер
-         между WebView2 и BrowserDocumentViewModel (IBrowserNavigator):
-         знаний о содержимом приложений здесь нет. -->
+    <UserControl.Resources>
+        <BooleanToVisibilityConverter x:Key="BoolToVis" />
 
-    <Grid>
-        <Grid.RowDefinitions>
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="*" />
-        </Grid.RowDefinitions>
-
-        <!-- Панель навигации: назад/вперёд/домой/обновить/стоп + адресная строка -->
-        <Border Grid.Row="0" Background="#F0F0F0" Padding="4">
+        <!-- Стандартная панель навигации Shell -->
+        <Border x:Key="DefaultNavigationPanel"
+                x:Shared="False"
+                Background="#F0F0F0" 
+                Padding="4">
             <DockPanel LastChildFill="True">
                 <StackPanel DockPanel.Dock="Left" Orientation="Horizontal">
                     <Button Command="{Binding GoBackCommand}" Content="←" Width="28" Margin="0,0,2,0" ToolTip="Назад" />
@@ -29,8 +26,6 @@
                         Content="↗" Width="28" Margin="6,0,0,0"
                         ToolTip="Открыть во внешнем браузере" />
 
-                <!-- Адресная строка: Enter — перейти. Адрес синхронизируется с
-                     фактическим URL из WebView2 (событие SourceChanged). -->
                 <TextBox Text="{Binding AddressText, UpdateSourceTrigger=PropertyChanged}"
                          VerticalContentAlignment="Center">
                     <TextBox.InputBindings>
@@ -39,9 +34,28 @@
                 </TextBox>
             </DockPanel>
         </Border>
+    </UserControl.Resources>
 
-        <!-- Веб-содержимое. Инициализация и подписка на события — в code-behind
-             (OnLoaded); команды VM исполняются через IBrowserNavigator. -->
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <!-- Слот для панели навигации -->
+        <ContentPresenter x:Name="NavPresenter" Grid.Row="0">
+            <ContentPresenter.Style>
+                <Style TargetType="ContentPresenter">
+                    <Setter Property="Content" Value="{Binding NavigationPanel, ElementName=Root}" />
+                    <Style.Triggers>
+                        <DataTrigger Binding="{Binding NavigationPanel, ElementName=Root}" Value="{x:Null}">
+                            <Setter Property="Content" Value="{StaticResource DefaultNavigationPanel}" />
+                        </DataTrigger>
+                    </Style.Triggers>
+                </Style>
+            </ContentPresenter.Style>
+        </ContentPresenter>
+
         <wv2:WebView2 x:Name="WebView" Grid.Row="1" />
     </Grid>
 </UserControl>

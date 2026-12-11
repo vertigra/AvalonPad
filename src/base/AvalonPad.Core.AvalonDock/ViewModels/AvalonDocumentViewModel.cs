@@ -10,8 +10,8 @@ namespace AvalonPad.Core.AvalonDock.ViewModels;
 /// </summary>
 public partial class AvalonDocumentViewModel : ObservableObject
 {
-    private string title = string.Empty;
-    private const char modifiedChar = '*';
+    private string mTitle = string.Empty;
+    private const char cModifiedChar = '*';
 
 
     /// <summary>
@@ -19,26 +19,27 @@ public partial class AvalonDocumentViewModel : ObservableObject
     /// </summary>
     [ObservableProperty]
     [Browsable(false)]
-    public partial string ContentId { get; set; } = $"doc-{Guid.NewGuid()}";
+    public virtual partial string ContentId { get; set; } = $"doc-{Guid.NewGuid()}";
 
     /// <summary>
     /// Заголовок вкладки. Показывает «*», если есть несохранённые изменения.
     /// </summary>
     [DisplayName("Заголовок")]
+    [Browsable(false)]
     [ReadOnly(true)]
     public virtual string Title
     {
         get  
         {
             //предотвращает задваивание символа *
-            if (title.EndsWith(modifiedChar))
-                return title;
+            if (mTitle.EndsWith(cModifiedChar))
+                return mTitle;
 
-            return IsModified ? $"{title} {modifiedChar}" : title;
+            return IsModified ? $"{mTitle} {cModifiedChar}" : mTitle;
         }
         set
         {
-            if (SetProperty(ref title, value))
+            if (SetProperty(ref mTitle, value))
                 OnPropertyChanged(nameof(Title));
         }
     }

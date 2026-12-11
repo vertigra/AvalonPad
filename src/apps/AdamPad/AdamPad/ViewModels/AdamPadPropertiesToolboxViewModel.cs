@@ -47,7 +47,7 @@ public sealed class AdamPadPropertiesToolboxViewModel : PropertiesToolboxViewMod
         // Константа приложения — одна и та же для любого активного документа.
         // Пример вычисляемой строки PropertyItemViewModel(имя, делегат, тип):
         // у документа такого свойства нет, а логика принадлежит приложению
-        Properties.Add(new PropertyItemViewModel("Приложение", () => "AdamPad", "string"));
+        //Properties.Add(new PropertyItemViewModel("Приложение", () => "AdamPad", "string"));
 
         // Другим типам документов свои строки добавляет такой же if —
         // механизм один для всех типов (см. docs/architecture.md, п. 6.4)

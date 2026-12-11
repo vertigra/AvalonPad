@@ -27,7 +27,7 @@ public sealed class DocumentsFactory : IDocumentsFactory
 
         // Вкладка браузера AdamPad — наследник базового (п. 6.7): новые вкладки
         // создаются этим типом, в workspace.json сохраняется его FullName
-        Register(typeof(AdamPadBrowserDocumentViewModel).FullName!, () => mServices.GetRequiredService<AdamPadBrowserDocumentViewModel>());
+        Register(typeof(BrowserViewModel).FullName!, () => mServices.GetRequiredService<BrowserViewModel>());
 
         // Базовый тип оставлен для workspace.json старых версий: сохранённые
         // вкладки браузера восстанавливаются как BrowserViewModel

@@ -15,7 +15,7 @@ namespace AdamPad.ViewModels;
 /// редактора. Раньше это раздавалось оболочке через IAppModule — теперь
 /// Shell вызывает этот класс напрямую через DI (наследование вместо контракта).
 /// </summary>
-public sealed partial class MainViewModel : MainViewModelBase
+public sealed partial class MainViewModel : BaseMainViewModel
 {
     //private readonly IEditorTabViewModelFactory mEditorFactory;
     private readonly IFileService mFileService;
@@ -30,7 +30,7 @@ public sealed partial class MainViewModel : MainViewModelBase
         IThemeService themeService,
         IDockWindowService dockWindowService,
         IPersistenceService persistenceService,
-        ILogService<MainViewModelBase> logService,
+        ILogService<BaseMainViewModel> logService,
         IMessenger messenger,
         IFileService fileService,
         IDialogService dialogService,
@@ -132,13 +132,15 @@ public sealed partial class MainViewModel : MainViewModelBase
     [RelayCommand]
     private void OpenBrowserTab(string? url)
     {
-        AdamPadBrowserDocumentViewModel doc = mDocumentsFactory.Create<AdamPadBrowserDocumentViewModel>();
+        BrowserViewModel doc = mDocumentsFactory.Create<BrowserViewModel>();
+        doc.IsNavigationPanelVisible = false;
 
         // Приложение настраивает вкладку под себя: своя стартовая страница.
         // Запрошенный адрес — и первый Url тоже: BeginNavigation ведёт на
         // непустой Url, иначе вкладка ушла бы на стартовую базового типа
         if (!string.IsNullOrWhiteSpace(url))
         {
+            
             doc.StartUrl = url;
             doc.CurrentUrl = url;
         }

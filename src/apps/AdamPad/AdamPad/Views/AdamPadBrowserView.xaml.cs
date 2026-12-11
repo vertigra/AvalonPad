@@ -15,7 +15,7 @@ namespace AdamPad.Views;
 /// самое одной строкой (см. п. 6.6 про панель «Свойства»).
 ///
 /// Мост WebView2 ↔ VM не копируется из Shell: контейнер выдаёт его вместе
-/// с VM (transient-сервис <see cref="WebView2Navigator"/>, п. 6.8) — тот же
+/// с VM (transient-сервис <see cref="BrowserNavigator"/>, п. 6.8) — тот же
 /// класс, что использует базовый BrowserView; code-behind привязывает мост
 /// к своему контролу.
 /// </summary>
@@ -24,20 +24,20 @@ public partial class AdamPadBrowserView : UserControl
     public AdamPadBrowserView()
     {
         InitializeComponent();
-        Loaded += OnLoaded;
+        //Loaded += OnLoaded;
     }
 
-    private async void OnLoaded(object sender, RoutedEventArgs e)
+    /*private async void OnLoaded(object sender, RoutedEventArgs e)
     {
         // Мост выдаётся контейнером вместе с VM и связан с ней с рождения;
         // вид находит его у VM, привязывает к своему контролу и запускает
         // инициализацию. false — Runtime недоступен, вкладка остаётся
         // пустой (см. п. 8 «Подводные камни» в docs/architecture.md).
         if (DataContext is BaseBrowserViewModel vm
-            && vm.Navigator is WebView2Navigator navigator)
+            && vm.Navigator is BrowserNavigator navigator)
         {
             navigator.Attach(WebView);
             await navigator.InitializeAsync();
         }
-    }
+    }*/
 }

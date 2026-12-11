@@ -64,48 +64,47 @@ public partial class BaseBrowserViewModel : AvalonDocumentViewModel, IPersistabl
     /// Стартовая страница этой вкладки. Приложение может задать свою
     /// при создании документа; при восстановлении из workspace не меняется.
     /// </summary>
-    [Category("Urls")]
-    [ReadOnly(true)]
-    [Description("Стартовая страница вкладки")]
-    public string StartUrl { get; set; } = DefaultStartUrl;
+    [Browsable(false)]
+    public virtual string StartUrl { get; set; } = DefaultStartUrl;
 
 
     /// <summary>
     /// Текущий адрес страницы (синхронизируется видом из WebView2).
     /// Правка через панель не выполняет навигацию — переход в адресной строке вкладки.
     /// </summary>
-    //[Category("Urls")]
-    [ReadOnly(true)]
+    [Browsable(false)]
     [ObservableProperty]
-    public partial string CurrentUrl { get; set; }
+    public virtual partial string CurrentUrl { get; set; }
 
     /// <summary>
     /// Содержимое адресной строки (то, что пользователь видит и правит).
     /// В панели «Свойства» не показывается — дублирует Url, редактируется там.
     /// </summary>
-    [Browsable(true)]
+    [Browsable(false)]
     [ObservableProperty]
     public virtual partial string AddressText { get; set; }
 
     /// <summary>
     /// Есть ли страница в истории назад. Управляется видом (WebView2).
     /// </summary>
-    //[Category("Navigation")]
+    [Browsable(false)]
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(GoBackCommand))]
-    public partial bool CanGoBack { get; set; }
+    public virtual partial bool CanGoBack { get; set; }
 
-    /// <summary>Есть ли страница в истории вперёд. Управляется видом (WebView2).</summary>
-    [ReadOnly(true)]
+    /// <summary>
+    /// Есть ли страница в истории вперёд. Управляется видом (WebView2).
+    /// </summary>
+    [Browsable(false)]
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(GoForwardCommand))]
-    public partial bool CanGoForward { get; set; }
+    public virtual partial bool CanGoForward { get; set; }
 
     /// <summary>Идёт загрузка страницы. Управляется видом (WebView2).</summary>
-    [ReadOnly(true)]
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(StopCommand))]
-    public partial bool IsLoading { get; set; }
+    [Browsable(false)]
+    public virtual partial bool IsLoading { get; set; }
 
     /// <summary>
     /// Начальная навигация вкладки: восстановленный Url или HomeUrl.
@@ -125,7 +124,9 @@ public partial class BaseBrowserViewModel : AvalonDocumentViewModel, IPersistabl
 
     // --- Вызывается видом при событиях WebView2 ---
 
-    /// <summary>Вид проставляет статус загрузки и готовность истории навигации.</summary>
+    /// <summary>
+    /// Вид проставляет статус загрузки и готовность истории навигации.
+    /// </summary>
     internal void OnNavigationStateChanged(bool isLoading, bool canGoBack, bool canGoForward)
     {
         IsLoading = isLoading;
@@ -133,7 +134,9 @@ public partial class BaseBrowserViewModel : AvalonDocumentViewModel, IPersistabl
         CanGoForward = canGoForward;
     }
 
-    /// <summary>Адрес сменился (в т.ч. SPA-переходы без перезагрузки страницы).</summary>
+    /// <summary>
+    /// Адрес сменился (в т.ч. SPA-переходы без перезагрузки страницы).
+    /// </summary>
     internal void OnSourceChanged(string? url)
     {
         if (string.IsNullOrEmpty(url))
@@ -146,7 +149,14 @@ public partial class BaseBrowserViewModel : AvalonDocumentViewModel, IPersistabl
 
     internal void RaiseOpenInNewTab(string url) => OpenInNewTabRequested?.Invoke(this, url);
 
-    // --- Команды (панель инструментов вида) ---
+    /// <summary>
+    /// Отображать ли панель навигации в верхней части вкладки.
+    /// </summary>
+    [Browsable(true)]
+    [ObservableProperty]
+    public virtual partial bool IsNavigationPanelVisible { get; set; } = true;
+
+    #region Команды панели инструментов
 
     [RelayCommand]
     private void Go() => NavigateTo(AddressText);
@@ -156,15 +166,18 @@ public partial class BaseBrowserViewModel : AvalonDocumentViewModel, IPersistabl
 
     [RelayCommand(CanExecute = nameof(CanGoBackInternal))]
     private void GoBack() => Navigator.GoBack();
+    private bool CanGoBackInternal() => CanGoBack;
 
     [RelayCommand(CanExecute = nameof(CanGoForwardInternal))]
     private void GoForward() => Navigator.GoForward();
+    private bool CanGoForwardInternal() => CanGoForward;
 
     [RelayCommand]
     private void Reload() => Navigator.Reload();
 
     [RelayCommand(CanExecute = nameof(IsLoadingInternal))]
     private void Stop() => Navigator.Stop();
+    private bool IsLoadingInternal() => IsLoading;
 
     [RelayCommand]
     private void OpenExternal()
@@ -177,19 +190,17 @@ public partial class BaseBrowserViewModel : AvalonDocumentViewModel, IPersistabl
             // shell-execute: откроется системный браузер по умолчанию.
             // VM сознательно без сервисов (она — базовый тип Shell), поэтому
             // редкий сбой запуска внешнего браузера не логируется и не критичен.
-            Process.Start(new ProcessStartInfo(CurrentUrl) { UseShellExecute = true });
+            Process.Start(
+                new ProcessStartInfo(CurrentUrl) 
+                { 
+                    UseShellExecute = true 
+                });
         }
         catch (Exception)
         {
             // Нет системного обработчика URL — просто ничего не делаем.
         }
     }
-
-    // --- CanExecute ---
-
-    private bool CanGoBackInternal() => CanGoBack;
-    private bool CanGoForwardInternal() => CanGoForward;
-    private bool IsLoadingInternal() => IsLoading;
 
     /// <summary>
     /// Навигация с поправкой ввода: без схемы — добавить https://.
@@ -209,7 +220,9 @@ public partial class BaseBrowserViewModel : AvalonDocumentViewModel, IPersistabl
         Navigator.Navigate(trimmed);
     }
 
-    // --- IPersistableDocument: вкладка восстанавливается со своим URL ---
+    #endregion
+
+    #region Реализация IPersistableDocument
 
     public void SaveState(WorkspaceDocument state)
     {
@@ -225,4 +238,6 @@ public partial class BaseBrowserViewModel : AvalonDocumentViewModel, IPersistabl
         AddressText = CurrentUrl;
         ToolTip = CurrentUrl;
     }
+
+    #endregion
 }

@@ -80,7 +80,7 @@ public partial class App : Application
             .ConfigureServices((_, services) =>
             {
                 services.AddSingleton<IAppPathService>(appPathService);
-                services.AddSingleton<AdamPadSettings>(settings);
+                services.AddSingleton(settings);
                 services.AddSingleton<ISettingsService>(settingsService);
 
                 // Serilog.ILogger — глобальный логер
@@ -134,12 +134,13 @@ public partial class App : Application
                 // --- Документы: каждый раз новый экземпляр (transient) ---
                 // Мост WebView2 ↔ VM вкладки браузера — тоже transient: контейнер
                 // выдаёт его вместе с VM (п. 6.8), вид привязывает мост к контролу
-                services.AddTransient<WebView2Navigator>();
+                services.AddTransient<IBrowserNavigator, BrowserNavigator>();
                 services.AddTransient<EditorTabViewModel>();
+
                 // Вкладка браузера AdamPad — наследник базового (п. 6.7): новые
                 // вкладки создаются этим типом; политика target="_blank" — в самом
                 // наследнике. Базовый тип оставлен для workspace.json старых версий
-                services.AddTransient<AdamPadBrowserDocumentViewModel>();
+                services.AddTransient<BrowserViewModel>();
                 services.AddTransient<BaseBrowserViewModel>();
 
                 services.AddSingleton<SettingsViewModel>();
@@ -149,8 +150,8 @@ public partial class App : Application
                 // отражения базы + строка «Приложение»); рядом — VM футера-сводки
                 // (символы/слова/строки), которую наследник подставляет в слот
                 // ExtensionContent базовой панели. Базовую панель не регистрируем
-                services.AddSingleton<AdamPad.ViewModels.DocumentStatsViewModel>();
-                services.AddSingleton<AdamPad.ViewModels.AdamPadPropertiesToolboxViewModel>();
+                services.AddSingleton<DocumentStatsViewModel>();
+                services.AddSingleton<AdamPadPropertiesToolboxViewModel>();
                 services.AddSingleton<OutputToolboxViewModel>();
 
                 // --- Главная ViewModel и главное окно — свои у приложения ---
