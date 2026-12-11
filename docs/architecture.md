@@ -34,7 +34,7 @@ src/
   base/
     AvalonPad.Core/                ← сервисы и контракты базы (как есть)
     AvalonPad.Core.AvalonDock/     ← каркас докинга (как есть)
-    AvalonPad.Shell/               ← WPF-каркас: MainViewModelBase, DockingArea, базовые документы (браузер), панель «Свойства», общие VM/View
+    AvalonPad.Shell/               ← WPF-каркас: BaseMainViewModel, DockingArea, базовые документы (браузер), панель «Свойства», общие VM/View
   apps/
     AdamPad/
       AdamPad.Core/                ← сервисы робота: протокол, модели, хранилище
@@ -66,7 +66,7 @@ AvalonPad.Core.AvalonDock` — та же, Shell появится в процес
    (`Dirkster.AvalonDock`, `CommunityToolkit.Mvvm`, `Microsoft.Extensions.Logging.Abstractions`),
    внутренних ссылок нет. *(уже так)*
 2. **`AvalonPad.Core` → `AvalonPad.Core.AvalonDock`.** *(уже так)*
-3. **`AvalonPad.Shell` → `AvalonPad.Core`.** Сборочных ссылок на приложения нет, и типы приложений Shell в компиляции не видит. Контент приложений Shell получает через **наследование**: у каждого приложения свой `MainViewModel : MainViewModelBase` (WinExe) и своё окно `Views/MainView` с `<shellviews:DockingArea/>`; сопоставление ViewModel → View объявляется в `App.xaml` приложения (DataTemplates).
+3. **`AvalonPad.Shell` → `AvalonPad.Core`.** Сборочных ссылок на приложения нет, и типы приложений Shell в компиляции не видит. Контент приложений Shell получает через **наследование**: у каждого приложения свой `MainViewModel : BaseMainViewModel` (WinExe) и своё окно `Views/MainView` с `<shellviews:DockingArea/>`; сопоставление ViewModel → View объявляется в `App.xaml` приложения (DataTemplates).
    Направление знаний: **ссылки компиляции — вниз, данные — вверх.** Shell не обязан знать приложения — приложения наследуют Shell и используют его готовым.
 4. **`AdamPad.Core` / `WindowPad.Core` → только `AvalonPad.Core`.**
    Ссылки на Shell у домена нет и не появится: всё, что нужно домену
@@ -78,7 +78,7 @@ AvalonPad.Core.AvalonDock` — та же, Shell появится в процес
    напрямую. Событие «открой документ» передаётся через `WeakReferenceMessenger`
    (образец в проекте: `OpenSettingsMessage`); VM в WinExe подписывается и
    вызывает сервис оболочки.
-6. **WinExe — только клей.** `App.xaml.cs` с DI-регистрацией, `MainViewModel : MainViewModelBase`, `Views/MainView`, свои документы/панели. Вся логика — в соседнем `*.Core`. VM при этом живут в
+6. **WinExe — только клей.** `App.xaml.cs` с DI-регистрацией, `MainViewModel : BaseMainViewModel`, `Views/MainView`, свои документы/панели. Вся логика — в соседнем `*.Core`. VM при этом живут в
    WinExe (опираются на `AvalonDocumentViewModel`/`AvalonToolViewModel`); если
    логика VM распухает — её доменную часть выносить в `*.Core`, VM остаётся
    тонкой обёрткой.
@@ -92,15 +92,15 @@ AvalonPad.Core.AvalonDock` — та же, Shell появится в процес
 
 Оболочка не знает содержимое приложений — и не потребляет никакого интерфейса:
 **контракт — это наследование.** Каждое приложение владеет своими
-`MainViewModel : MainViewModelBase` и `Views/MainView` (Window), Shell даёт им
+`MainViewModel : BaseMainViewModel` и `Views/MainView` (Window), Shell даёт им
 готовую базу (шаг 6):
 
 ```csharp
 // AvalonPad.Shell (выдержка) — база, которую наследует приложение
-public abstract partial class MainViewModelBase : ObservableObject, IWindowLifecycleAware
+public abstract partial class BaseMainViewModel : ObservableObject, IWindowLifecycleAware
 {
-    protected MainViewModelBase(IToolboxService, IThemeService, IDockWindowService,
-        IPersistenceService, ILogService<MainViewModelBase>, IMessenger);
+    protected BaseMainViewModel(IToolboxService, IThemeService, IDockWindowService,
+        IPersistenceService, ILogService<BaseMainViewModel>, IMessenger);
 
     public abstract string AppTitle { get; }          // задаёт приложение
     protected void RegisterTools(params Type[] vmTypes);   // панели приложения
@@ -145,7 +145,7 @@ public abstract partial class MainViewModelBase : ObservableObject, IWindowLifec
 | Вопрос | Ответ | Куда |
 |---|---|---|
 | Нужно хотя бы одному приложению? | да | WinExe того приложения или его Core — по слою |
-| Нужно обоим сейчас или скоро? | да | Shell: `MainViewModelBase`, `DockingArea`, сервисы, общие VM/View (или перенос из WinExe позже) |
+| Нужно обоим сейчас или скоро? | да | Shell: `BaseMainViewModel`, `DockingArea`, сервисы, общие VM/View (или перенос из WinExe позже) |
 | Базовый тип документа/панели без предметных знаний (браузер и т.п.)? | да | Shell: VM + View + пакет; приложение подключает DataTemplate, каталог и пункт меню (сценарий 6.1) |
 | Меняет поведение окон/докинга? | да | `AvalonPad.Core` / `AvalonPad.Core.AvalonDock` |
 | Хочется положить сервис с `using System.Windows`? | сигнал | не тот проект: UI-зависимости — в WinExe/Shell |
@@ -166,7 +166,7 @@ public abstract partial class MainViewModelBase : ObservableObject, IWindowLifec
 
 Shell (сам тип, переиспользуемый):
 
-1. `AvalonPad.Shell/ViewModels/BrowserDocumentViewModel.cs` — наследник
+1. `AvalonPad.Shell/ViewModels/BaseBrowserViewModel.cs` — наследник
    `AvalonDocumentViewModel` + `IPersistableDocument`: URL вкладки сохраняется
    в workspace.json (поле `Content`) и восстанавливается при запуске;
    адресная строка, история навигации, «во внешний браузер», событие
@@ -175,7 +175,7 @@ Shell (сам тип, переиспользуемый):
    WebView2.
 2. `AvalonPad.Shell/Views/BrowserView.xaml(.cs)` — UserControl с WebView2;
    команды VM → контрол и события контрола → VM — в сервисе-мосте
-   `WebView2Navigator` (шаг 6.8), code-behind только привязывает мост
+   `BrowserNavigator` (шаг 6.8), code-behind только привязывает мост
    к своему контролу в `Loaded`.
 3. Пакет `Microsoft.Web.WebView2` — в `AvalonPad.Shell.csproj`: базовому типу
    нужен контрол, но не сервисы. Пакет — только SDK-обёртка (WPF-контрол и
@@ -184,15 +184,15 @@ Shell (сам тип, переиспользуемый):
 
 Приложение, которому браузер нужен (AdamPad):
 
-1. `App.xaml` — DataTemplate `BrowserDocumentViewModel → BrowserView`
+1. `App.xaml` — DataTemplate `BaseBrowserViewModel → BrowserView`
    (знание о виде документа — по-прежнему на стороне приложения, данные — вверх).
 2. `Services/DocumentCatalog` — регистрация типа для восстановления вкладок
-   из workspace.json; `App.xaml.cs` — `AddTransient<BrowserDocumentViewModel>()`.
+   из workspace.json; `App.xaml.cs` — `AddTransient<BaseBrowserViewModel>()`.
 3. `ViewModels/MainViewModel` — пункт «Файл → Новая вкладка браузера»,
    подписка на `OpenInNewTabRequested` (ссылки `target="_blank"` → новая
    вкладка), своя стартовая страница — `doc.HomeUrl = ...` при создании.
    Документ создаётся фабрикой каталога —
-   `mDocumentCatalog.Create<BrowserDocumentViewModel>()`, без `new` (п. 6.4).
+   `mDocumentCatalog.Create<BaseBrowserViewModel>()`, без `new` (п. 6.4).
    Позже AdamPad завёл собственный наследник вкладки — п. 6.7: базовый тип
    остаётся для восстановления workspace.json старых версий.
 
@@ -337,42 +337,51 @@ AdamPadPropertiesToolView отводят место под контент при
 
 **В Shell (без предметных знаний):**
 
-- `Services/WebView2Navigator.cs` — мост WebView2 ↔ VM, вынесенный из
+- `Services/BrowserNavigator.cs` — мост WebView2 ↔ VM, вынесенный из
   code-behind `BrowserView` в отдельный класс: реализует `IBrowserNavigator`
   (команды VM → контрол) и транслирует события контрола в VM (заголовок
-  страницы, адрес, состояние навигации, `target="_blank"`). Предметных знаний
+  страницы, адрес, состояние навигации, `target="_blank"`). Операции
+  навигации защищены try/catch с structured-логированием (`LoggerMessage`,
+  `ILogger<BrowserNavigator>`). Предметных знаний
   в мосте нет, поэтому он может жить в базе; собственный вид браузера
   приложения переиспользует его вместо копирования ~130 строк (шаг 6.7),
   а с шага 6.8 мост — transient-сервис DI.
-- `BrowserView.xaml(.cs)` — разметка не изменилась; code-behind только
-  находит мост у VM (`vm.Navigator`) и в `Loaded` привязывает его к своему
-  контролу (`Attach`) и инициализирует (`InitializeAsync`).
+- `BrowserView.xaml(.cs)` — панель навигации — слот: приложение подставляет
+  свою разметку через свойство `NavigationPanel` (см. AdamPadBrowserView,
+  п. 6.7); пустой слот заполняет стандартная панель из ресурсов
+  (`x:Shared="False"` + DataTrigger на null). Видимостью слота управляет
+  VM вкладки — `BaseBrowserViewModel.IsNavigationPanelVisible` (п. 6.11).
+  Code-behind находит мост у VM (`vm.Navigator`) и в `Loaded` привязывает
+  его к своему контролу (`Attach`) и инициализирует (`InitializeAsync`).
 
 **В AdamPad:**
 
-- `AdamPadBrowserDocumentViewModel : BrowserDocumentViewModel` — политика
+- `BrowserViewModel : BaseBrowserViewModel` — политика
   приложения внутри наследника: подписка на собственное событие
   `OpenInNewTabRequested` в конструкторе — ссылка `target="_blank"`
   открывается новой вкладкой того же типа через каталог (`Create<T>()`,
   без `new`). Подписка в конструкторе работает и для вкладок,
   восстановленных из workspace.json (раньше подписку ставил только
   MainViewModel — у восстановленных вкладок `target="_blank"` не открывал
-  ничего). Запрошенный адрес записывается и в `HomeUrl`, и в `Url`:
-  `BeginNavigation` ведёт на непустой `Url`, поэтому вкладка сразу идёт
+  ничего). Запрошенный адрес записывается и в `StartUrl`, и в `CurrentUrl`:
+  `BeginNavigation` ведёт на непустой `CurrentUrl`, поэтому вкладка сразу идёт
   на запрошенную страницу, а не на стартовую базового типа.
-- `AdamPadBrowserView` — собственная разметка вкладки (полное
-  переопределение, как у панели — п. 6.6): биндинги совпадают с базой
-  (VM — наследник), мост — общий сервис Shell. Единственное условие —
-  контрол WebView2 остаётся с именем `WebView`: code-behind привязывает
-  его к мосту. Вернуть базовый вид — одна строка в App.xaml.
-- DI/каталог: `AddTransient<AdamPadBrowserDocumentViewModel>()` + фабрика
-  в `DocumentCatalog` по `FullName` наследника. Регистрация базового типа
+- `AdamPadBrowserView` — базовый BrowserView Shell со своей панелью
+  навигации в слоте `NavigationPanel` (пп. 6.7, 6.11): биндинги совпадают
+  с базой (VM — наследник), мост — общий сервис Shell. Привязку моста
+  к контролу выполняет code-behind базового BrowserView в его `Loaded` —
+  собственный code-behind виду не нужен. Вернуть стандартную панель —
+  убрать содержимое слота.
+- DI/каталог: `AddTransient<BrowserViewModel>()` + фабрика
+  в `DocumentsFactory` по `FullName` наследника. Регистрация базового типа
   сохранена: вкладки из workspace.json старых версий восстанавливаются как
-  базовые `BrowserDocumentViewModel` и рендерятся базовым `BrowserView` —
+  базовые `BaseBrowserViewModel` и рендерятся базовым `BrowserView` —
   тот же принцип совместимости, что с ContentId у панели (п. 6.5).
 - `MainViewModel.OpenBrowserTab` — создаёт наследника через каталог;
   подписка на `OpenInNewTabRequested` из MainViewModel удалена (переехала
-  в наследник), при заданном url выставляются `HomeUrl` и `Url`.
+  в наследник), при заданном url выставляются `StartUrl` и `CurrentUrl`;
+  вкладка из меню открывается без панели навигации
+  (`IsNavigationPanelVisible = false`, п. 6.11).
 
 ### 6.8. Мост вида ↔ VM — transient-сервис DI (выполнено 02.12)
 
@@ -410,6 +419,11 @@ AdamPadPropertiesToolView отводят место под контент при
 мост достаётся автоматически через `base(navigator)`, собственный вид
 приложения просто находит его у VM — новым view-мостам (редактор, плеер)
 достаточно повторить этот шаблон.
+
+11.12 класс моста переименован: `WebView2Navigator` → `BrowserNavigator`
+(имя больше не привязано к конкретному контролу), а регистрация в DI
+сведена к интерфейсу: `AddTransient<IBrowserNavigator, BrowserNavigator>()`.
+Имена в исторических пунктах выше сохранены как были на момент шага.
 
 ### 6.9. Панель «Свойства»: read-only bool — заблокированный флажок (выполнено 03.12)
 
@@ -460,6 +474,45 @@ AdamPadPropertiesToolView отводят место под контент при
   (Shell) и собственный `AdamPadPropertiesToolView.xaml` (копия
   разметки, п. 6.6); VM одна — контракт биндингов не изменился,
   строка свойств в панели по-прежнему `Properties`.
+
+### 6.11. BrowserView: слот панели навигации, видимость слота, переименования (выполнено 11.12)
+
+Панель навигации BrowserView стала **слотом**: приложение подставляет свою
+разметку через свойство `NavigationPanel` (DependencyProperty вида), пустой
+слот заполняет стандартная панель из ресурсов (`x:Shared="False"` + DataTrigger
+на null — один экземпляр на вкладку). Видимостью слота управляет VM вкладки —
+`BaseBrowserViewModel.IsNavigationPanelVisible` (`[Browsable(true)]`: свойство
+видно и в панели «Свойства»; биндинг `NavPresenter.Visibility` → VM через
+`BooleanToVisibilityConverter`). Свойство прячет панель **целиком** — включая
+кастомную панель, подставленную приложением. AdamPad открывает вкладки браузера
+из меню без панели (`IsNavigationPanelVisible = false` в `OpenBrowserTab`).
+
+Следствия и сопутствующие правки:
+
+- `AdamPadBrowserView` больше не переопределяет разметку целиком: это
+  обёртка `<shellviews:BrowserView>` со своей панелью в слоте
+  `NavigationPanel` (биндинги совпадают с базой — VM наследник); свой
+  code-behind виду не нужен — мост к контролу привязывает `Loaded`
+  базового BrowserView. Механизм «свой UserControl + DataTemplate»
+  (пп. 6.6–6.7) остаётся для случаев, когда слота недостаточно.
+- Инфраструктурные свойства браузера скрыты из панели «Свойства»:
+  `[Browsable(false)]` на `StartUrl`, `CurrentUrl`, `AddressText`,
+  `CanGoBack`, `CanGoForward`, `IsLoading` (вместо `[ReadOnly(true)]`) —
+  и `[Browsable(false)]` на `FilePath` редактора.
+- Переименования (имена больше не утекают деталями реализации и
+  принадлежностью к приложению; паттерн базовых классов — `Base*`):
+  `AdamPadBrowserDocumentViewModel` → `BrowserViewModel`,
+  `MainViewModelBase` → `BaseMainViewModel`,
+  `WebView2Navigator` → `BrowserNavigator` (см. аддендум в п. 6.8).
+  Регистрация моста в DI — по интерфейсу:
+  `AddTransient<IBrowserNavigator, BrowserNavigator>()`.
+- Мост логирует через source-generator `[LoggerMessage]` (EventId 100–102):
+  операции навигации защищены try/catch, инициализация логирует версию
+  Runtime; раньше исключения навигации молча глотались.
+- Из `AvalonPad.Core.AvalonDock` удалён байт-в-байт дубль
+  `BaseDocumentViewModel` (класс остаётся в `AvalonPad.Core`, namespace тот же
+  `AvalonPad.Core.ViewModels` — дубль в двух сборках давал неоднозначность
+  типа для наследников).
 
 ## 7. План миграции
 
@@ -517,7 +570,7 @@ AdamPadPropertiesToolView отводят место под контент при
 ## 8. Подводные камни
 
 - **Generic-наследование WPF не использовать:** `x:Class` не умеет наследовать
-  `Window<T>`/`UserControl<T>`. Параметризация — наследование VM (`MainViewModelBase`),
+  `Window<T>`/`UserControl<T>`. Параметризация — наследование VM (`BaseMainViewModel`),
   композирование View (`DockingArea`) и DataTemplates.
 - **Порядок DI:** `MainViewModel` приложения разрешается до restore workspace
   (в `OnStartup` до показа окна; панели регистрируются в его конструкторе) —
@@ -542,7 +595,7 @@ AdamPadPropertiesToolView отводят место под контент при
   свежая версия Chromium; ставится вместе с Edge, на Windows 10/11 обычно
   уже установлен). Проверка: «Параметры → Приложения → Установленные
   приложения» → «Microsoft Edge WebView2 Runtime». Если раннтайма нет,
-  `EnsureCoreWebView2Async` бросает исключение — мост `WebView2Navigator`
+  `EnsureCoreWebView2Async` бросает исключение — мост `BrowserNavigator`
   перехватывает его: вкладка остаётся пустой, приложение не падает. Установщик Runtime
   скачивается с официальной страницы Microsoft WebView2 (в csproj ничего
   менять не нужно). Режим Fixed Version (собственная копия раннтайма рядом
@@ -615,7 +668,7 @@ AdamPadPropertiesToolView отводят место под контент при
   выше домена. Ссылка `app-Core → Shell` не добавляется; если появится законный
   кейс — изменить правило осознанно.
 - Shell не ссылается на приложения и не знает их типы в компиляции: контент
-  приходит через наследование (`MainViewModelBase`, `DockingArea`) и
+  приходит через наследование (`BaseMainViewModel`, `DockingArea`) и
   DataTemplates в App.xaml приложения. Ссылки — вниз, данные — вверх.
   IAppModule (DI-контракт Shell→приложение) удалён 01.12 как лишнее звено —
   см. п. 4.
@@ -634,7 +687,7 @@ AdamPadPropertiesToolView отводят место под контент при
   каталог документов, пункт меню (01.12, сценарий 6.1). Приложение может
   завести свой наследник вкладки: политика — в наследнике VM (подписка на
   `OpenInNewTabRequested` в конструкторе), разметка — собственный вид,
-  мост WebView2 — общий transient-сервис `WebView2Navigator` Shell; базовый
+  мост WebView2 — общий transient-сервис `BrowserNavigator` Shell; базовый
   тип остаётся в каталоге для workspace.json старых версий (02.12,
   пп. 6.7–6.8).
 - Мосты вида ↔ VM, нужные VM-командам, — transient-сервисы DI: контейнер
@@ -668,6 +721,9 @@ AdamPadPropertiesToolView отводят место под контент при
 DI, вид привязывает контрол; шаг 6.9 — read-only bool в панели «Свойства» —
 заблокированный флажок (`BooleanReadOnly`); шаг 6.10 — категории в панели
 «Свойства» — заголовки групп, «пустая» категория в конец; шаг 5 — README
-актуализирован под структуру base/apps).
+актуализирован под структуру base/apps; 11.12.2026 — п. 6.11: слот панели
+навигации BrowserView и `IsNavigationPanelVisible`, переименования
+(`BrowserViewModel`, `BaseMainViewModel`, `BrowserNavigator`),
+structured-логирование моста, удалён дубль `BaseDocumentViewModel`).
 Изменения правил — только осознанные, с правкой этого документа в том же
 коммите.*

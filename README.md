@@ -24,7 +24,7 @@ AvalonPad.slnx
 ├── src/base/                            — база, общая для приложений
 │   ├── AvalonPad.Core.AvalonDock/       — каркас докинга: обёртки над AvalonDock
 │   ├── AvalonPad.Core/                  — доменные сервисы, базовые VM, модели
-│   └── AvalonPad.Shell/                 — WPF-каркас: MainViewModelBase, DockingArea,
+│   └── AvalonPad.Shell/                 — WPF-каркас: BaseMainViewModel, DockingArea,
 │                                          базовые документы/панели, персистентность
 ├── src/apps/
 │   ├── AdamPad/
@@ -51,7 +51,7 @@ WindowPad (WinExe) ─↗
 1. `AvalonPad.Core.AvalonDock` — вершина пирамиды: только NuGet-пакеты, внутренних ссылок нет.
 2. `AvalonPad.Core` → `AvalonPad.Core.AvalonDock`; `AvalonPad.Shell` → `AvalonPad.Core`.
 3. `AdamPad.Core` / `WindowPad.Core` → только `AvalonPad.Core`. Ссылки на Shell у домена нет и не появится.
-4. WinExe — только клей: `App.xaml(.cs)`, `MainViewModel : MainViewModelBase`, `Views/MainView`, свои документы/панели. Предметная логика — в соседнем `*.Core`.
+4. WinExe — только клей: `App.xaml(.cs)`, `MainViewModel : BaseMainViewModel`, `Views/MainView`, свои документы/панели. Предметная логика — в соседнем `*.Core`.
 5. Shell не знает приложений в компиляции: контент приходит через **наследование** (VM) и **DataTemplates** в `App.xaml` приложения. Ссылки компиляции — вниз, данные — вверх.
 6. Сервисы не знают UI; приложения не видят друг друга (AdamPad никогда не ссылается на WindowPad и наоборот).
 
@@ -59,7 +59,7 @@ WindowPad (WinExe) ─↗
 
 Требования: Windows 10/11, **.NET 10 SDK**.
 
-Для вкладки браузера нужен **WebView2 Runtime (Evergreen)** — системный компонент, обновляется через Windows Update (ставится вместе с Edge; проверка: «Параметры → Приложения → Microsoft Edge WebView2 Runtime»). Если Runtime отсутствует, вкладка браузера остаётся пустой — приложение не падает (инициализацию контрола прерывает сервис-мост `WebView2Navigator`). Пользовательские данные WebView2 по умолчанию пишутся в `<App>.exe.WebView2` рядом с exe.
+Для вкладки браузера нужен **WebView2 Runtime (Evergreen)** — системный компонент, обновляется через Windows Update (ставится вместе с Edge; проверка: «Параметры → Приложения → Microsoft Edge WebView2 Runtime»). Если Runtime отсутствует, вкладка браузера остаётся пустой — приложение не падает (инициализацию контрола прерывает сервис-мост `BrowserNavigator`). Пользовательские данные WebView2 по умолчанию пишутся в `<App>.exe.WebView2` рядом с exe.
 
 ```bash
 dotnet build AvalonPad.slnx
@@ -179,7 +179,7 @@ WPF-каркас, который приложения наследуют и ис
 
 | Класс | Роль |
 |---|---|
-| `MainViewModelBase` | База главной VM приложения (abstract): докинг (`Documents` / `ActiveDocument` / `Anchorables`), коллекции меню (`FileMenuItems` / `ToolsMenuItems` / `ThemesMenuItems` — подменю «Темы» строится в базе, галочка текущей темы обновляется сама), стандартные команды (`SaveFileCommand`, `CloseDocumentCommand`, `OpenSettingsCommand`, `ExitCommand`, `SetThemeCommand`). Приложение задаёт `AppTitle`, вызывает `RegisterTools(...)` (до восстановления workspace) и `AppendStandardFileItems()` (Сохранить/Закрыть документ/---/Выход). Реализует `IWindowLifecycleAware`: `OnWindowLoaded(window)` → `PersistenceService.Restore(window)`, `OnWindowClosed(window)` → `Save(window)`. Наследование VM — и есть контракт «Shell ↔ приложение». |
+| `BaseMainViewModel` | База главной VM приложения (abstract): докинг (`Documents` / `ActiveDocument` / `Anchorables`), коллекции меню (`FileMenuItems` / `ToolsMenuItems` / `ThemesMenuItems` — подменю «Темы» строится в базе, галочка текущей темы обновляется сама), стандартные команды (`SaveFileCommand`, `CloseDocumentCommand`, `OpenSettingsCommand`, `ExitCommand`, `SetThemeCommand`). Приложение задаёт `AppTitle`, вызывает `RegisterTools(...)` (до восстановления workspace) и `AppendStandardFileItems()` (Сохранить/Закрыть документ/---/Выход). Реализует `IWindowLifecycleAware`: `OnWindowLoaded(window)` → `PersistenceService.Restore(window)`, `OnWindowClosed(window)` → `Save(window)`. Наследование VM — и есть контракт «Shell ↔ приложение». |
 | `MenuItemViewModel` | Пункт меню: заголовок, команда, горячая клавиша, `CommandParameter`, `IsChecked`; разделитель — `MenuItemViewModel.Separator()`. |
 | `DockingArea` (UserControl) | Готовый `DockingManager`: `DocumentsSource` / `AnchorablesSource`, стили `PanesStyleSelector`, стратегия размещения, стартовый layout, применение тем. Окно приложения содержит одну строку `<shellviews:DockingArea/>` — DockingManager и темы не дублируются. |
 | `Themes/ShellStyles.xaml` | Общий стиль меню `ShellMenuItemStyle`; приложение подключает словарём в `App.xaml`. |
@@ -191,10 +191,10 @@ WPF-каркас, который приложения наследуют и ис
 
 | Класс | Роль |
 |---|---|
-| `BrowserDocumentViewModel` | Переиспользуемая вкладка браузера: адресная строка (`AddressText`), история навигации, «во внешний браузер» (`OpenExternalCommand`), `HomeUrl` (по умолчанию `https://www.bing.com`). Наследует `AvalonDocumentViewModel` + `IPersistableDocument`: URL вкладки хранится в workspace.json (поле `Content`) и восстанавливается при запуске. VM не знает про WebView2 — управление контролом через мост `IBrowserNavigator` (свойство `Navigator`). Ссылки `target="_blank"` внешнее окно не открывают: событие `OpenInNewTabRequested` уходит приложению, и оно решает (AdamPad открывает новую вкладку — наследник, п. 6.7). Команды: `GoCommand` (Enter в адресной строке), `GoHomeCommand`, `GoBackCommand`, `GoForwardCommand`, `ReloadCommand`, `StopCommand`, `OpenExternalCommand`. Ввод без схемы дополняется `https://`. |
+| `BaseBrowserViewModel` | Переиспользуемая вкладка браузера: адресная строка (`AddressText`), история навигации, «во внешний браузер» (`OpenExternalCommand`), стартовая страница `StartUrl` (по умолчанию `https://www.google.com`). Наследует `AvalonDocumentViewModel` + `IPersistableDocument`: URL вкладки хранится в workspace.json (поле `Content`) и восстанавливается при запуске. VM не знает про WebView2 — управление контролом через мост `IBrowserNavigator` (свойство `Navigator`). Видимостью панели навигации управляет `IsNavigationPanelVisible` (скрывает панель целиком — в т.ч. кастомную, п. 6.11 architecture.md). Ссылки `target="_blank"` внешнее окно не открывают: событие `OpenInNewTabRequested` уходит приложению, и оно решает (AdamPad открывает новую вкладку — наследник, п. 6.7). Команды: `GoCommand` (Enter в адресной строке), `GoHomeCommand`, `GoBackCommand`, `GoForwardCommand`, `ReloadCommand`, `StopCommand`, `OpenExternalCommand`. Ввод без схемы дополняется `https://`. |
 | `IBrowserNavigator` | Контракт моста VM → контрол: `CurrentUrl`, `Navigate`, `GoBack`, `GoForward`, `Reload`, `Stop`. |
-| `WebView2Navigator` | Мост WebView2 ↔ VM (`AvalonPad.Shell.Services`): реализует `IBrowserNavigator` и транслирует события контрола в VM (заголовок страницы, фактический адрес, состояние загрузки, `NewWindowRequested` → `RaiseOpenInNewTab`). **Transient-сервис DI** (п. 6.8): контейнер выдаёт его вместе с VM — конструктор VM принимает мост параметром и сразу связывает пару, вид привязывает мост к своему контролу (`Attach` + `InitializeAsync` в `Loaded`); до привязки команды — безопасные no-op. При пересоздании вида AvalonDock `Attach` нового контрола перезапускает подписку на события, VM сохраняется. Предметных знаний нет, поэтому живёт в Shell и переиспользуется собственным видом приложения (AdamPadBrowserView) вместо копирования моста. При отсутствии Evergreen Runtime исключение `EnsureCoreWebView2Async` перехватывается: вкладка остаётся пустой, приложение не падает. |
-| `BrowserView` | UserControl с WebView2. Code-behind — один обработчик `Loaded`: находит мост у VM (`vm.Navigator`), привязывает к своему контролу (`Attach`) и инициализирует (`InitializeAsync`). |
+| `BrowserNavigator` | Мост WebView2 ↔ VM (`AvalonPad.Shell.Services`): реализует `IBrowserNavigator` и транслирует события контрола в VM (заголовок страницы, фактический адрес, состояние загрузки, `NewWindowRequested` → `RaiseOpenInNewTab`). **Transient-сервис DI** (п. 6.8): контейнер выдаёт его вместе с VM — конструктор VM принимает мост параметром и сразу связывает пару, вид привязывает мост к своему контролу (`Attach` + `InitializeAsync` в `Loaded`); до привязки команды — безопасные no-op. Операции навигации защищены try/catch с structured-логированием (`[LoggerMessage]`). При пересоздании вида AvalonDock `Attach` нового контрола перезапускает подписку на события, VM сохраняется. Предметных знаний нет, поэтому живёт в Shell и переиспользуется собственным видом приложения (AdamPadBrowserView) вместо копирования моста. При отсутствии Evergreen Runtime исключение `EnsureCoreWebView2Async` перехватывается: вкладка остаётся пустой, приложение не падает. |
+| `BrowserView` | UserControl с WebView2. Панель навигации — слот: приложение подставляет свою разметку через свойство `NavigationPanel` (AdamPadBrowserView, п. 6.7), пустой слот — стандартная панель из ресурсов; видимость слота — VM (`IsNavigationPanelVisible`, п. 6.11). Code-behind — один обработчик `Loaded`: находит мост у VM (`vm.Navigator`), привязывает к своему контролу (`Attach`) и инициализирует (`InitializeAsync`). |
 
 > AvalonDock может пересоздать вид вкладки (floating, перенос панели): страница перезагружается, состояние формы/скролла теряется. Для вкладки браузера это допустимо; `BeginNavigation` не переходит, если контрол уже на нужном URL.
 
@@ -225,24 +225,24 @@ WPF-каркас, который приложения наследуют и ис
 
 | Файл | Содержимое |
 |---|---|
-| `ViewModels/MainViewModel.cs` | Наследник `MainViewModelBase`. Меню «Файл»: Новый документ (Ctrl+N), Открыть файл... (Ctrl+O), Новая вкладка браузера (Ctrl+T) + стандартные пункты Shell. Панели: свой «Свойства» + «Вывод». |
+| `ViewModels/MainViewModel.cs` | Наследник `BaseMainViewModel`. Меню «Файл»: Новый документ (Ctrl+N), Открыть файл... (Ctrl+O), Новая вкладка браузера (Ctrl+T) + стандартные пункты Shell; вкладка браузера из меню — без панели навигации (`IsNavigationPanelVisible = false`). Панели: свой «Свойства» + «Вывод». |
 | `ViewModels/EditorTabViewModel.cs` | Текстовый редактор: `Content` / `FilePath`, `IsModified` взводится через `OnContentChanging`; реализует `IPersistableDocument` (текст вкладки живёт в workspace.json). |
 | `Factories/EditorTabViewModelFactory.cs` | `CreateNew(title, content)` / `CreateFromFile(path)` — создание через `IDocumentCatalog` (единый путь с восстановлением workspace), сама только настраивает экземпляр. |
-| `ViewModels/AdamPadPropertiesToolboxViewModel.cs` | Наследник базовой панели «Свойства»: строки отражения базы + строка «Приложение» (п. 6.5). |
+| `ViewModels/AdamPadPropertiesToolboxViewModel.cs` | Наследник базовой панели «Свойства»: строки отражения базы; вычисляемые строки приложения — точка расширения `BuildPropertyRows` (п. 6.5). |
 | `ViewModels/DocumentStatsViewModel.cs` | Сводка активного текстового документа (символы/слова/строки) — подставляется в слот `ExtensionContent` панели (п. 6.6). |
 | `Views/AdamPadPropertiesToolView` | Собственная разметка панели «Свойства» (полное переопределение вида, п. 6.6). |
-| `ViewModels/AdamPadBrowserDocumentViewModel.cs` | Наследник базового браузера: политика приложения внутри наследника — подписка на `OpenInNewTabRequested` в конструкторе (ссылка `target="_blank"` открывает новую вкладку того же типа через каталог; работает и для вкладок, восстановленных из workspace.json). |
-| `Views/AdamPadBrowserView` | Собственная разметка вкладки браузера (полное переопределение вида, п. 6.7); мост — общий transient-сервис `WebView2Navigator` Shell (наследник VM получает его от контейнера через `base(navigator)`, п. 6.8); контрол WebView2 обязан иметь `x:Name="WebView"`. |
-| `Services/DocumentCatalog.cs` | Регистрации: `EditorTabViewModel`, `SettingsViewModel`, `AdamPadBrowserDocumentViewModel` + базовый `BrowserDocumentViewModel` (последний — для workspace.json старых версий). |
+| `ViewModels/BrowserViewModel.cs` | Наследник базового браузера: политика приложения внутри наследника — подписка на `OpenInNewTabRequested` в конструкторе (ссылка `target="_blank"` открывает новую вкладку того же типа через каталог; работает и для вкладок, восстановленных из workspace.json). |
+| `Views/AdamPadBrowserView` | Базовый BrowserView Shell со своей панелью навигации в слоте `NavigationPanel` (п. 6.7/6.11); мост — общий transient-сервис `BrowserNavigator` Shell (наследник VM получает его от контейнера через `base(navigator)`, п. 6.8); привязку моста к контролу выполняет code-behind базового BrowserView. |
+| `Services/DocumentsFactory.cs` | Регистрации: `EditorTabViewModel`, `SettingsViewModel`, `BrowserViewModel` + базовый `BaseBrowserViewModel` (последний — для workspace.json старых версий). |
 | `AdamPad.Core/Models/AdamPadSettings.cs` | Настройки приложения — наследник `AppSettings`. |
 
-DataTemplates в `App.xaml` связывают VM с видами; шаблон базового браузера (`BrowserDocumentViewModel → BrowserView`) оставлен для восстановления вкладок из workspace.json старых версий.
+DataTemplates в `App.xaml` связывают VM с видами; шаблон базового браузера (`BaseBrowserViewModel → BrowserView`) оставлен для восстановления вкладок из workspace.json старых версий.
 
 ### WindowPad
 
 | Файл | Содержимое |
 |---|---|
-| `ViewModels/MainViewModel.cs` | Наследник `MainViewModelBase`. Меню «Файл»: Новый документ, Открыть файл... + стандартные. Панели — базовые Shell (`PropertiesToolboxViewModel`, `OutputToolboxViewModel`) без наследников. |
+| `ViewModels/MainViewModel.cs` | Наследник `BaseMainViewModel`. Меню «Файл»: Новый документ, Открыть файл... + стандартные. Панели — базовые Shell (`PropertiesToolboxViewModel`, `OutputToolboxViewModel`) без наследников. |
 | `ViewModels/EditorTabViewModel.cs` (+ View, фабрика) | Редактор — клон AdamPad, реализует `IPersistableDocument`. |
 | `Services/DocumentCatalog.cs` | Регистрации: `EditorTabViewModel`, `SettingsViewModel`. |
 | `WindowPad.Core/Models/WindowPadSettings.cs` | Наследник `AppSettings`. |
@@ -318,7 +318,7 @@ WindowLifecycleService
     ├── IDockingManagerProvider.Manager = dockManager  → DockEventBinder подписывается
     └── IWindowLifecycleAware.OnWindowLoaded(window)
     ↓
-MainViewModelBase.OnWindowLoaded(window) → PersistenceService.Restore(window)
+BaseMainViewModel.OnWindowLoaded(window) → PersistenceService.Restore(window)
     ├── RestoreHappened → ThemeService.ApplyTheme(settings.ThemeName)
     ├── RestoreWorkspace → IDocumentCatalog.Create(DocumentTypeName) → LoadState
     └── RestoreLayout → Dispatcher.BeginInvoke(Loaded) → ILayoutSerializerService
@@ -342,4 +342,4 @@ MainViewModelBase.OnWindowLoaded(window) → PersistenceService.Restore(window)
 
 ---
 
-*README актуализирован по состоянию ветки `sandbox-state` на 03.12.2026; все описания сверены с фактическим кодом репозитория. Стиль согласован с `docs/architecture.md`.*
+*README актуализирован по состоянию ветки `sandbox-state` на 11.12.2026; все описания сверены с фактическим кодом репозитория. Стиль согласован с `docs/architecture.md`.*
