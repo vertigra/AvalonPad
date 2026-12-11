@@ -15,7 +15,7 @@ namespace AdamPad.Services;
 /// </summary>
 public sealed class DocumentsFactory : IDocumentsFactory
 {
-    private readonly Dictionary<string, Func<AvalonDocumentViewModel?>> mFactories = [with(StringComparer.Ordinal)];
+    private readonly Dictionary<string, Func<AvalonDocumentViewModel?>> mFactories = new(StringComparer.Ordinal);
     private readonly IServiceProvider mServices;
 
     public DocumentsFactory(IServiceProvider services)
