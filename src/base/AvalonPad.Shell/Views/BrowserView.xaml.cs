@@ -5,6 +5,19 @@ using System.Windows.Controls;
 
 namespace AvalonPad.Shell.Views;
 
+/// <summary>
+/// Вид базового документа-браузера (Shell). Предметной логики здесь нет.
+/// Панель навигации — слот: приложение может подставить свою разметку через
+/// свойство <see cref="NavigationPanel"/> (см. AdamPadBrowserView, п. 6.7);
+/// пустой слот заполняется стандартной панелью из ресурсов. Видимость слота
+/// управляется VM вкладки — BaseBrowserViewModel.IsNavigationPanelVisible.
+///
+/// Мост WebView2 ↔ VM — transient-сервис <see cref="AvalonPad.Shell.Services.BrowserNavigator"/>
+/// (п. 6.8 в docs/architecture.md): контейнер выдаёт его вместе с VM,
+/// code-behind только привязывает мост к контролу и запускает инициализацию
+/// в Loaded. false от InitializeAsync — Runtime недоступен, вкладка остаётся
+/// пустой (см. п. 8 «Подводные камни» в docs/architecture.md).
+/// </summary>
 public partial class BrowserView : UserControl
 {
     public static readonly DependencyProperty NavigationPanelProperty =
@@ -19,33 +32,6 @@ public partial class BrowserView : UserControl
         get => GetValue(NavigationPanelProperty);
         set => SetValue(NavigationPanelProperty, value);
     }
-
-    public static readonly DependencyProperty IsNavigationPanelVisibleProperty =
-    DependencyProperty.Register(
-        nameof(IsNavigationPanelVisible),
-        typeof(bool),
-        typeof(BrowserView),
-        new FrameworkPropertyMetadata(
-            true,
-            FrameworkPropertyMetadataOptions.BindsTwoWayByDefault,
-            OnIsNavigationPanelVisibleChanged));
-
-    public bool IsNavigationPanelVisible
-    {
-        get => (bool)GetValue(IsNavigationPanelVisibleProperty);
-        set => SetValue(IsNavigationPanelVisibleProperty, value);
-    }
-
-    private static void OnIsNavigationPanelVisibleChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
-    {
-        if (d is BrowserView view && e.NewValue is bool isVisible)
-        {
-            view.NavPresenter.Visibility = isVisible ? Visibility.Visible : Visibility.Collapsed;
-            view.InvalidateMeasure();
-        }
-    }
-
-
 
     public BrowserView()
     {

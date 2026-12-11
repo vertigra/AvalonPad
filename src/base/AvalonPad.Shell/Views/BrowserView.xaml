@@ -42,8 +42,13 @@
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
 
-        <!-- Слот для панели навигации -->
-        <ContentPresenter x:Name="NavPresenter" Grid.Row="0">
+        <!-- Слот для панели навигации. Контент: кастомная панель приложения
+             (NavigationPanel) или стандартная панель из ресурсов, если слот
+             пуст. Видимостью слота управляет VM вкладки:
+             BaseBrowserViewModel.IsNavigationPanelVisible прячет панель
+             целиком — вместе с кастомной панелью приложения. -->
+        <ContentPresenter x:Name="NavPresenter" Grid.Row="0"
+                          Visibility="{Binding IsNavigationPanelVisible, Converter={StaticResource BoolToVis}}">
             <ContentPresenter.Style>
                 <Style TargetType="ContentPresenter">
                     <Setter Property="Content" Value="{Binding NavigationPanel, ElementName=Root}" />

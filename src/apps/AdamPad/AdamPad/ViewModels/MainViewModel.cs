@@ -122,7 +122,7 @@ public sealed partial class MainViewModel : BaseMainViewModel
 
     /// <summary>
     /// Открыть вкладку браузера AdamPad (наследник базового
-    /// BrowserDocumentViewModel — п. 6.7). url — необязательная стартовая
+    /// BaseBrowserViewModel — п. 6.7). url — необязательная стартовая
     /// страница; из меню вызывается без параметра. Документ создаётся через
     /// каталог (фабрика DI), как и при восстановлении workspace — единый
     /// путь, никакого new в коде приложения. Политика target="_blank"
@@ -140,7 +140,6 @@ public sealed partial class MainViewModel : BaseMainViewModel
         // непустой Url, иначе вкладка ушла бы на стартовую базового типа
         if (!string.IsNullOrWhiteSpace(url))
         {
-            
             doc.StartUrl = url;
             doc.CurrentUrl = url;
         }

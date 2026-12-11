@@ -13,7 +13,7 @@ namespace AvalonPad.Shell.ViewModels;
 /// (сценарий 6.1 в docs/architecture.md). Не содержит знаний о предметной
 /// области приложений, поэтому живёт в базе: приложение берёт его готовым
 /// (DataTemplate + каталог документов + пункт меню) и настраивает под себя
-/// (HomeUrl, подписка на OpenInNewTabRequested).
+/// (StartUrl, подписка на OpenInNewTabRequested).
 ///
 /// Контракт наследования тот же, что у любых документов: наследует
 /// AvalonDocumentViewModel (ConfirmClose не переопределяется — закрывается
@@ -21,7 +21,7 @@ namespace AvalonPad.Shell.ViewModels;
 /// workspace.json в поле Content и восстанавливается при запуске).
 ///
 /// Управление веб-контролом — через мост IBrowserNavigator: VM не знает
-/// про WebView2. Мост — transient-сервис WebView2Navigator (п. 6.8 в
+/// про WebView2. Мост — transient-сервис BrowserNavigator (п. 6.8 в
 /// docs/architecture.md): контейнер выдаёт его вместе с VM, конструктор
 /// принимает его параметром; вид привязывает мост к своему контролу.
 /// </summary>
@@ -54,7 +54,7 @@ public partial class BaseBrowserViewModel : AvalonDocumentViewModel, IPersistabl
 
     /// <summary>
     /// Мост к веб-контролу. Выдаётся контейнером вместе с VM (transient-сервис
-    /// WebView2Navigator, п. 6.8); вид привязывает его к своему контролу в
+    /// BrowserNavigator, п. 6.8); вид привязывает его к своему контролу в
     /// Loaded. До привязки контрола команды навигации безопасно ничего
     /// не делают (no-op в мосте).
     /// </summary>
@@ -107,7 +107,7 @@ public partial class BaseBrowserViewModel : AvalonDocumentViewModel, IPersistabl
     public virtual partial bool IsLoading { get; set; }
 
     /// <summary>
-    /// Начальная навигация вкладки: восстановленный Url или HomeUrl.
+    /// Начальная навигация вкладки: восстановленный Url или StartUrl.
     /// Вызывается мостом после инициализации WebView2. Повторно
     /// пересозданный вид не перезагружает страницу, если контрол уже на ней.
     /// </summary>
@@ -150,7 +150,9 @@ public partial class BaseBrowserViewModel : AvalonDocumentViewModel, IPersistabl
     internal void RaiseOpenInNewTab(string url) => OpenInNewTabRequested?.Invoke(this, url);
 
     /// <summary>
-    /// Отображать ли панель навигации в верхней части вкладки.
+    /// Отображать ли панель навигации в верхней части вкладки. Управляет
+    /// видимостью слота целиком: скрывается и стандартная панель BrowserView,
+    /// и кастомная панель, подставленная приложением в слот NavigationPanel.
     /// </summary>
     [Browsable(true)]
     [ObservableProperty]

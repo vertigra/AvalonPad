@@ -18,12 +18,11 @@ namespace AdamPad.ViewModels;
 /// из workspace.json, — раньше подписку ставил только MainViewModel, и у
 /// восстановленных вкладок target="_blank" ничего не открывал.
 ///
-/// Вид — собственный UserControl приложения AdamPadBrowserView: DataTemplate
-/// по типу наследника в App.xaml указывает на него (полное переопределение
-/// разметки, как у панели — п. 6.6); вернуть базовую разметку — заменить вид
-/// в шаблоне на BrowserView Shell (биндинги совпадают, VM — наследник).
-/// ContentId наследуется от базы, поэтому сохранённые layout/workspace
-/// продолжают подхватывать вкладки без изменений.
+/// Вид — базовый BrowserView Shell со своей панелью навигации в слоте
+/// NavigationPanel (AdamPadBrowserView, пп. 6.7 и 6.11); вернуть стандартную
+/// панель — убрать содержимое слота. ContentId наследуется от базы,
+/// поэтому сохранённые layout/workspace продолжают подхватывать вкладки
+/// без изменений.
 /// </summary>
 public sealed class BrowserViewModel : BaseBrowserViewModel
 {
@@ -40,14 +39,13 @@ public sealed class BrowserViewModel : BaseBrowserViewModel
         OpenInNewTabRequested += OnOpenInNewTabRequested;
     }
 
-    
     private void OnOpenInNewTabRequested(object? sender, string url)
     {
         // Новая вкладка того же типа через каталог — единый путь создания
-        // документов (п. 6.4). Запрошенный адрес записывается и в HomeUrl,
-        // и в Url: BeginNavigation ведёт на непустой Url (HomeUrl — запасной
-        // адрес пустой вкладки), поэтому вкладка сразу идёт на запрошенную
-        // страницу, а не на стартовую базового типа.
+        // документов (п. 6.4). Запрошенный адрес записывается и в StartUrl,
+        // и в CurrentUrl: BeginNavigation ведёт на непустой CurrentUrl
+        // (StartUrl — запасной адрес пустой вкладки), поэтому вкладка сразу
+        // идёт на запрошенную страницу, а не на стартовую базового типа.
         BrowserViewModel tab = mDocumentCatalog.Create<BrowserViewModel>();
 
         tab.StartUrl = url;

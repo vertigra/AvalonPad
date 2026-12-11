@@ -8,9 +8,9 @@ using System.Windows.Controls;
 namespace AvalonPad.Shell.Services;
 
 /// <summary>
-/// Мост между BrowserDocumentViewModel и веб-контролом вида (WebView2).
+/// Мост между BaseBrowserViewModel и веб-контролом вида (WebView2).
 /// VM остаётся без зависимостей на конкретный контрол: мост — transient-
-/// сервис WebView2Navigator (п. 6.8 в docs/architecture.md), контейнер
+/// сервис BrowserNavigator (п. 6.8 в docs/architecture.md), контейнер
 /// выдаёт его вместе с VM, вид привязывает мост к своему контролу.
 /// </summary>
 public interface IBrowserNavigator
@@ -39,7 +39,7 @@ public interface IBrowserNavigator
 
 
 /// <summary>
-/// Мост WebView2 ↔ BrowserDocumentViewModel: реализует IBrowserNavigator
+/// Мост WebView2 ↔ BaseBrowserViewModel: реализует IBrowserNavigator
 /// (команды VM → контрол) и транслирует события контрола обратно в VM
 /// (заголовок страницы, адрес, состояние навигации, target="_blank").
 /// Предметных знаний здесь нет, поэтому мост живёт в Shell и подходит

@@ -32,7 +32,7 @@
     </UserControl.Resources>
 
     <!-- Классический DockingManager с DocumentsSource/AnchorablesSource (v4-стиль).
-         Привязки идут к DataContext окна приложения (наследник MainViewModelBase).
+         Привязки идут к DataContext окна приложения (наследник BaseMainViewModel).
          Все события (ActiveContentChanged, DocumentClosing, DocumentClosed,
          AnchorableClosed) обрабатываются через IDockEventBinder — без code-behind. -->
     <avalonDock:DockingManager

@@ -7,11 +7,10 @@ namespace AdamPad.ViewModels;
 /// <summary>
 /// Панель «Свойства» AdamPad — наследник базовой панели Shell
 /// (<see cref="PropertiesToolboxViewModel"/>). Строки отражения строит база
-/// (BuildPropertyRows); наследник добавляет вычисляемую строку «Приложение»
-/// (пример точки расширения — конструктор PropertyItemViewModel от делегата)
-/// и подставляет в слот
-/// <see cref="PropertiesToolboxViewModel.ExtensionContent"/> сводку активного
-/// документа (<see cref="DocumentStatsViewModel"/>) — приложение «дополняет»
+/// (BuildPropertyRows); вычисляемые строки приложения добавляются в нём же
+/// (пример точки расширения — конструктор PropertyItemViewModel от делегата).
+/// В слот <see cref="PropertiesToolboxViewModel.ExtensionContent"/> подставляется
+/// сводка активного документа (<see cref="DocumentStatsViewModel"/>) — приложение «дополняет»
 /// разметку панели, не наследуя сам вид.
 ///
 /// Вид — собственный UserControl приложения AdamPadPropertiesToolView:
@@ -43,11 +42,6 @@ public sealed class AdamPadPropertiesToolboxViewModel : PropertiesToolboxViewMod
     protected override void BuildPropertyRows(AvalonDocumentViewModel document)
     {
         base.BuildPropertyRows(document);
-
-        // Константа приложения — одна и та же для любого активного документа.
-        // Пример вычисляемой строки PropertyItemViewModel(имя, делегат, тип):
-        // у документа такого свойства нет, а логика принадлежит приложению
-        //Properties.Add(new PropertyItemViewModel("Приложение", () => "AdamPad", "string"));
 
         // Другим типам документов свои строки добавляет такой же if —
         // механизм один для всех типов (см. docs/architecture.md, п. 6.4)

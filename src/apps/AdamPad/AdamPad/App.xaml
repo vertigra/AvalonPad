@@ -28,15 +28,15 @@
                  Шаблон базового типа остаётся для вкладок, восстановленных
                  из workspace.json старых версий (п. 6.7). -->
             <DataTemplate DataType="{x:Type shellvm:BaseBrowserViewModel}">
-                <shellviews:BrowserView  />
-                <!--<shellviews:BrowserView />-->
+                <shellviews:BrowserView />
             </DataTemplate>
 
             <!-- Вкладка браузера AdamPad — наследник базового документа-браузера
                  (п. 6.7): тип наследника VM указывает на собственный вид
-                 приложения. Разметка своя, мост WebView2 — общий сервис Shell
-                 (WebView2Navigator, п. 6.8). Вернуть базовую разметку — заменить
-                 вид в шаблоне на shellviews:BrowserView: биндинги совпадают. -->
+                 приложения. Разметка — базовый BrowserView Shell со своей
+                 панелью навигации в слоте NavigationPanel, мост WebView2 —
+                 общий сервис Shell (BrowserNavigator, п. 6.8). Вернуть
+                 стандартную панель — убрать слот NavigationPanel из вида: -->
             <DataTemplate DataType="{x:Type vm:BrowserViewModel}">
                 <views:AdamPadBrowserView />
             </DataTemplate>

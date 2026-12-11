@@ -5,7 +5,9 @@
 
     <shellviews:BrowserView>
         <shellviews:BrowserView.NavigationPanel>
-            <!-- Ваша кастомная панель для AdamPad. DataContext здесь — AdamPadBrowserDocumentViewModel -->
+            <!-- Кастомная панель AdamPad в слоте NavigationPanel базового
+                 BrowserView. DataContext здесь — BrowserViewModel (наследник
+                 BaseBrowserViewModel): биндинги совпадают с базовой панелью -->
             <Border Background="#F0F0F0" Padding="4">
                 <DockPanel LastChildFill="True">
                     <StackPanel DockPanel.Dock="Left" Orientation="Horizontal">
