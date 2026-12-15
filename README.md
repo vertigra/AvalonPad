@@ -191,7 +191,7 @@ WPF-каркас, который приложения наследуют и ис
 
 | Класс | Роль |
 |---|---|
-| `BaseBrowserViewModel` | Переиспользуемая вкладка браузера: адресная строка (`AddressText`), история навигации, «во внешний браузер» (`OpenExternalCommand`), стартовая страница `StartUrl` (по умолчанию `https://www.google.com`). Наследует `AvalonDocumentViewModel` + `IPersistableDocument`: URL вкладки хранится в workspace.json (поле `Content`) и восстанавливается при запуске. VM не знает про WebView2 — управление контролом через мост `IBrowserNavigator` (свойство `Navigator`). Видимостью панели навигации управляет `IsNavigationPanelVisible` (скрывает панель целиком — в т.ч. кастомную, п. 6.11 architecture.md). Ссылки `target="_blank"` внешнее окно не открывают: событие `OpenInNewTabRequested` уходит приложению, и оно решает (AdamPad открывает новую вкладку — наследник, п. 6.7). Команды: `GoCommand` (Enter в адресной строке), `GoHomeCommand`, `GoBackCommand`, `GoForwardCommand`, `ReloadCommand`, `StopCommand`, `OpenExternalCommand`. Ввод без схемы дополняется `https://`. |
+| `BaseBrowserViewModel` | Абстрактный каркас переиспользуемой вкладки браузера (п. 6.12 architecture.md): создаётся только наследниками приложения — `new`/`Create<T>()`/DI-резолв базового типа запрещены; имя базового типа в workspace.json старых версий каталог восстанавливает наследником. Адресная строка (`AddressText`), история навигации, «во внешний браузер» (`OpenExternalCommand`), стартовая страница `StartUrl` (по умолчанию `https://www.google.com`). Наследует `AvalonDocumentViewModel` + `IPersistableDocument`: URL вкладки хранится в workspace.json (поле `Content`) и восстанавливается при запуске. VM не знает про WebView2 — управление контролом через мост `IBrowserNavigator` (свойство `Navigator`). Видимостью панели навигации управляет `IsNavigationPanelVisible` (скрывает панель целиком — в т.ч. кастомную, п. 6.11 architecture.md). Ссылки `target="_blank"` внешнее окно не открывают: событие `OpenInNewTabRequested` уходит приложению, и оно решает (AdamPad открывает новую вкладку — наследник, п. 6.7). Команды: `GoCommand` (Enter в адресной строке), `GoHomeCommand`, `GoBackCommand`, `GoForwardCommand`, `ReloadCommand`, `StopCommand`, `OpenExternalCommand`. Ввод без схемы дополняется `https://`. |
 | `IBrowserNavigator` | Контракт моста VM → контрол: `CurrentUrl`, `Navigate`, `GoBack`, `GoForward`, `Reload`, `Stop`. |
 | `BrowserNavigator` | Мост WebView2 ↔ VM (`AvalonPad.Shell.Services`): реализует `IBrowserNavigator` и транслирует события контрола в VM (заголовок страницы, фактический адрес, состояние загрузки, `NewWindowRequested` → `RaiseOpenInNewTab`). **Transient-сервис DI** (п. 6.8): контейнер выдаёт его вместе с VM — конструктор VM принимает мост параметром и сразу связывает пару, вид привязывает мост к своему контролу (`Attach` + `InitializeAsync` в `Loaded`); до привязки команды — безопасные no-op. Операции навигации защищены try/catch с structured-логированием (`[LoggerMessage]`). При пересоздании вида AvalonDock `Attach` нового контрола перезапускает подписку на события, VM сохраняется. Предметных знаний нет, поэтому живёт в Shell и переиспользуется собственным видом приложения (AdamPadBrowserView) вместо копирования моста. При отсутствии Evergreen Runtime исключение `EnsureCoreWebView2Async` перехватывается: вкладка остаётся пустой, приложение не падает. |
 | `BrowserView` | UserControl с WebView2. Панель навигации — слот: приложение подставляет свою разметку через свойство `NavigationPanel` (AdamPadBrowserView, п. 6.7), пустой слот — стандартная панель из ресурсов; видимость слота — VM (`IsNavigationPanelVisible`, п. 6.11). Code-behind — один обработчик `Loaded`: находит мост у VM (`vm.Navigator`), привязывает к своему контролу (`Attach`) и инициализирует (`InitializeAsync`). |
@@ -233,10 +233,10 @@ WPF-каркас, который приложения наследуют и ис
 | `Views/AdamPadPropertiesToolView` | Собственная разметка панели «Свойства» (полное переопределение вида, п. 6.6). |
 | `ViewModels/BrowserViewModel.cs` | Наследник базового браузера: политика приложения внутри наследника — подписка на `OpenInNewTabRequested` в конструкторе (ссылка `target="_blank"` открывает новую вкладку того же типа через каталог; работает и для вкладок, восстановленных из workspace.json). |
 | `Views/AdamPadBrowserView` | Базовый BrowserView Shell со своей панелью навигации в слоте `NavigationPanel` (п. 6.7/6.11); мост — общий transient-сервис `BrowserNavigator` Shell (наследник VM получает его от контейнера через `base(navigator)`, п. 6.8); привязку моста к контролу выполняет code-behind базового BrowserView. |
-| `Services/DocumentsFactory.cs` | Регистрации: `EditorTabViewModel`, `SettingsViewModel`, `BrowserViewModel` + базовый `BaseBrowserViewModel` (последний — для workspace.json старых версий). |
+| `Services/DocumentsFactory.cs` | Регистрации: `EditorTabViewModel`, `SettingsViewModel`, `BrowserViewModel`; имя базового `BaseBrowserViewModel` в workspace.json старых версий маппится на наследника `BrowserViewModel` (базовый тип абстрактный — п. 6.12 architecture.md). |
 | `AdamPad.Core/Models/AdamPadSettings.cs` | Настройки приложения — наследник `AppSettings`. |
 
-DataTemplates в `App.xaml` связывают VM с видами; шаблон базового браузера (`BaseBrowserViewModel → BrowserView`) оставлен для восстановления вкладок из workspace.json старых версий.
+DataTemplates в `App.xaml` связывают VM с видами: у каждого конкретного типа документа — свой шаблон. Шаблон базового браузера удалён — базовый тип абстрактный (п. 6.12 architecture.md), вкладки старых workspace.json восстанавливаются наследником `BrowserViewModel`.
 
 ### WindowPad
 
@@ -336,10 +336,10 @@ BaseMainViewModel.OnWindowLoaded(window) → PersistenceService.Restore(window)
 
 ## Документация
 
-- [docs/architecture.md](docs/architecture.md) — архитектура монорепы, правило «куда класть новый код», сценарии расширения (пп. 6.1–6.10), подводные камни, принятые решения.
+- [docs/architecture.md](docs/architecture.md) — архитектура монорепы, правило «куда класть новый код», сценарии расширения (пп. 6.1–6.12), подводные камни, принятые решения.
 - [docs/avalonpad-property-attributes.md](docs/avalonpad-property-attributes.md) — семейство атрибутов `System.ComponentModel` и контракт панели «Свойства» (`[Browsable]`, `[ReadOnly]`, `[DisplayName]`, `[Description]`, `[Category]`).
 - [docs/code-review.md](docs/code-review.md) — аудит кода (26.11.2026) с последующими статусами пунктов.
 
 ---
 
-*README актуализирован по состоянию ветки `sandbox-state` на 11.12.2026; все описания сверены с фактическим кодом репозитория. Стиль согласован с `docs/architecture.md`.*
+*README актуализирован по состоянию ветки `sandbox-state` на 15.12.2026; все описания сверены с фактическим кодом репозитория. Стиль согласован с `docs/architecture.md`.*
