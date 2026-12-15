@@ -590,7 +590,7 @@ AdamPadPropertiesToolView отводят место под контент при
    - `IAppModule`/`ToolRegistration`/`MenuRegistration` (AvalonPad.Core)
      удалены — см. п. 4.
 7. **Базовые типы документов в Shell (выполнено, 01.12).** Сценарий 6.1
-   выполнен по уточненной концепции: Shell получил переиспользуемый
+   выполнен по уточнённой концепции: Shell получил переиспользуемый
    документ-браузер (`BrowserDocumentViewModel` + `BrowserView` + пакет
    WebView2), AdamPad подключил его (DataTemplate, каталог, пункт меню,
    новые вкладки из `target="_blank"`). Сервисы приложений (БД и т.п.)
