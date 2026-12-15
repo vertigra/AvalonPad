@@ -1,4 +1,4 @@
-﻿using AvalonPad.Core.AvalonDock.Model;
+using AvalonPad.Core.AvalonDock.Model;
 using AvalonPad.Core.AvalonDock.Services;
 using AvalonPad.Core.AvalonDock.ViewModels;
 using AvalonPad.Core.Services;
@@ -24,6 +24,8 @@ public sealed class PersistenceService : IPersistenceService
     private readonly string LayoutFilePath = string.Empty;
     private int mLayoutChangeCount;
     private const int cSaveLayoutDelayMs = 500;
+    private int mSettingsChangeCount;
+    private const int cSaveSettingsDelayMs = 500;
 
     public PersistenceService(
         IDockingManagerProvider managerProvider,
@@ -76,6 +78,21 @@ public sealed class PersistenceService : IPersistenceService
         catch (Exception ex) 
         { 
             mLoggerService.LogError("SaveWorkspace failed", ex); 
+        }
+
+        // Финальное сохранение настроек — синхронно, мимо debounce: окно закрывается,
+        // отложенный таймер уже не сработает, а SaveWindowState только что изменил
+        // размеры окна. Счётчик debounce сбрасывается — ожидающий burst не перезапишет
+        // только что сохранённое после закрытия.
+        Interlocked.Exchange(ref mSettingsChangeCount, 0);
+
+        try
+        {
+            mSettingsService.Save();
+        }
+        catch (Exception ex)
+        {
+            mLoggerService.LogError("SaveSettings failed", ex);
         }
     }
 
@@ -260,12 +277,45 @@ public sealed class PersistenceService : IPersistenceService
     }
 
     /// <summary>
+    /// Debounced сохранение настроек — вызывать при каждом PropertyChanged настроек.
+    /// По образцу ScheduleLayoutSave: серия изменений — одно сохранение после 500 мс
+    /// тишины (п. 4.1 docs/code-review.md). Сохранение исполняется в UI-потоке через
+    /// Dispatcher, чтобы не пересечься с финальным синхронным сохранением в
+    /// Save(window) при закрытии окна.
+    /// </summary>
+    private void ScheduleSettingsSave()
+    {
+        Interlocked.Increment(ref mSettingsChangeCount);
+        Task.Run(async () =>
+        {
+            await Task.Delay(cSaveSettingsDelayMs);
+            if (Interlocked.Decrement(ref mSettingsChangeCount) == 0)
+            {
+                try
+                {
+                    mLoggerService.LogDebug("Автосохранение настроек");
+
+                    Application.Current?.Dispatcher.BeginInvoke(() =>
+                    {
+                        mSettingsService.Save();
+                    });
+                }
+                catch (Exception ex)
+                {
+                    mLoggerService.LogError("Автосохранение настроек failed", ex);
+                }
+            }
+        });
+    }
+
+    /// <summary>
     /// Сообщет сервисам что необходимо восстановить настройки
     /// </summary>
     private void NotifyRestoreCompleted() => RestoreHappened?.Invoke(this, new EventArgs());
 
     /// <summary>
-    /// Получает сигнал от сервиса настроек что настройки изменены.Исключает пересохранение при загрузке
+    /// Получает сигнал от сервиса настроек что настройки изменены — сохраняем с debounce,
+    /// а не на каждый PropertyChanged (п. 4.1 docs/code-review.md).
     /// </summary>
-    private void SettingsPropertyChanged(object? sender, PropertyChangedEventArgs e) => mSettingsService.Save();
+    private void SettingsPropertyChanged(object? sender, PropertyChangedEventArgs e) => ScheduleSettingsSave();
 }
