@@ -11,9 +11,18 @@ namespace AvalonPad.Shell.ViewModels;
 /// <summary>
 /// Переиспользуемый документ «веб-браузер» — базовый тип документа в Shell
 /// (сценарий 6.1 в docs/architecture.md). Не содержит знаний о предметной
-/// области приложений, поэтому живёт в базе: приложение берёт его готовым
-/// (DataTemplate + каталог документов + пункт меню) и настраивает под себя
-/// (StartUrl, подписка на OpenInNewTabRequested).
+/// области приложений, поэтому живёт в базе: приложение наследует его
+/// (например, BrowserViewModel), доопределяет предметную политику вкладки
+/// (подписка на OpenInNewTabRequested, своя стартовая страница) и
+/// регистрирует наследника в каталоге документов.
+///
+/// Тип абстрактный: базовый документ напрямую не создаётся — ни new, ни
+/// Create<BaseBrowserViewModel>() (фабрика отклоняет абстрактные типы,
+/// п. 6.12). Прямое использование базы вместо наследника ломало вкладку:
+/// рендерился базовый вид без слота приложения, а предметная политика
+/// (target="_blank") отсутствовала. Вкладки из workspace.json старых
+/// версий, сохранённые с именем базового типа, каталог восстанавливает
+/// наследником.
 ///
 /// Контракт наследования тот же, что у любых документов: наследует
 /// AvalonDocumentViewModel (ConfirmClose не переопределяется — закрывается
@@ -25,7 +34,7 @@ namespace AvalonPad.Shell.ViewModels;
 /// docs/architecture.md): контейнер выдаёт его вместе с VM, конструктор
 /// принимает его параметром; вид привязывает мост к своему контролу.
 /// </summary>
-public partial class BaseBrowserViewModel : AvalonDocumentViewModel, IPersistableDocument
+public abstract partial class BaseBrowserViewModel : AvalonDocumentViewModel, IPersistableDocument
 {
     /// <summary>
     /// Домашняя страница новой вкладки по умолчанию.
@@ -38,7 +47,7 @@ public partial class BaseBrowserViewModel : AvalonDocumentViewModel, IPersistabl
     /// </summary>
     public event EventHandler<string>? OpenInNewTabRequested;
 
-    public BaseBrowserViewModel(IBrowserNavigator navigator)
+    protected BaseBrowserViewModel(IBrowserNavigator navigator)
     {
         Title = "Новая вкладка";
         ToolTip = DefaultStartUrl;

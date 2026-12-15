@@ -139,9 +139,10 @@ public partial class App : Application
 
                 // Вкладка браузера AdamPad — наследник базового (п. 6.7): новые
                 // вкладки создаются этим типом; политика target="_blank" — в самом
-                // наследнике. Базовый тип оставлен для workspace.json старых версий
+                // наследнике. Базовый тип абстрактный и в DI не регистрируется
+                // (п. 6.12): вкладки workspace.json старых версий, сохранённые
+                // с именем базового типа, каталог восстанавливает этим наследником
                 services.AddTransient<BrowserViewModel>();
-                services.AddTransient<BaseBrowserViewModel>();
 
                 services.AddSingleton<SettingsViewModel>();
 

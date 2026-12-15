@@ -29,10 +29,11 @@ public sealed class DocumentsFactory : IDocumentsFactory
         // создаются этим типом, в workspace.json сохраняется его FullName
         Register(typeof(BrowserViewModel).FullName!, () => mServices.GetRequiredService<BrowserViewModel>());
 
-        // Базовый тип оставлен для workspace.json старых версий: сохранённые
-        // вкладки браузера восстанавливаются как BrowserViewModel
-        // (рендер — базовый BrowserView из DataTemplate базового типа)
-        Register(typeof(BaseBrowserViewModel).FullName!, () => mServices.GetRequiredService<BaseBrowserViewModel>());
+        // В workspace.json старых версий сохранено имя базового типа. Базовый
+        // тип абстрактный (п. 6.12) и напрямую не создаётся: вкладка
+        // восстанавливается полноценным наследником — рендер (свой вид со
+        // слотом) и политика target="_blank" работают как у новых вкладок
+        Register(typeof(BaseBrowserViewModel).FullName!, () => mServices.GetRequiredService<BrowserViewModel>());
     }
 
     /// <summary>
@@ -48,6 +49,18 @@ public sealed class DocumentsFactory : IDocumentsFactory
     /// <summary>
     /// Создать документ заданного типа через DI — единый путь создания документов:
     /// им же пользуются пункты меню и специализированные фабрики приложений.
+    /// Абстрактные базовые типы (Base*) не создаются: документ — всегда
+    /// конкретный наследник приложения.
     /// </summary>
-    public TDocument Create<TDocument>() where TDocument : AvalonDocumentViewModel => mServices.GetRequiredService<TDocument>();
+    public TDocument Create<TDocument>() where TDocument : AvalonDocumentViewModel
+    {
+        if (typeof(TDocument).IsAbstract)
+        {
+            throw new InvalidOperationException(
+                $"{typeof(TDocument).Name} — абстрактный базовый документ и напрямую не создаётся: " +
+                $"определите и создайте наследника приложения (например, Create<{nameof(BrowserViewModel)}>())");
+        }
+
+        return mServices.GetRequiredService<TDocument>();
+    }
 }
