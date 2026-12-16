@@ -13,27 +13,35 @@
 ## 1. Как устроено: `NavPresenter`, слот и стандартная панель
 
 `BrowserView` (`AvalonPad.Shell/Views/BrowserView.xaml`) — UserControl из двух строк
-Grid: сверху — панель навигации (`NavPresenter`), снизу — `WebView2`. Панель —
-**слот**: контент `NavPresenter` берётся из свойства-слота `NavigationPanel` вида,
-а пустой слот (`null`) DataTrigger заменяет стандартной панелью из ресурсов вида.
+Grid: сверху — слот панели навигации, снизу — `WebView2`. Панель — **слот**:
+`NavPresenter` показывает контент свойства-слота `NavigationPanel` вида, а при
+пустом слоте (`null`) видна стандартная панель — статический элемент дерева вида,
+DataTrigger управляет только её `Visibility`.
 
 ```xml
 <!-- AvalonPad.Shell/Views/BrowserView.xaml (выдержка) -->
-<ContentPresenter x:Name="NavPresenter" Grid.Row="0"
-                  Visibility="{Binding IsNavigationPanelVisible, Converter={StaticResource BoolToVis}}">
-    <ContentPresenter.Style>
-        <Style TargetType="ContentPresenter">
-            <!-- Слот заполнен: контент приложения -->
-            <Setter Property="Content" Value="{Binding NavigationPanel, ElementName=Root}" />
-            <Style.Triggers>
-                <!-- Слот пуст: стандартная панель из ресурсов -->
-                <DataTrigger Binding="{Binding NavigationPanel, ElementName=Root}" Value="{x:Null}">
-                    <Setter Property="Content" Value="{StaticResource DefaultNavigationPanel}" />
-                </DataTrigger>
-            </Style.Triggers>
-        </Style>
-    </ContentPresenter.Style>
-</ContentPresenter>
+<Grid Grid.Row="0"
+      Visibility="{Binding IsNavigationPanelVisible, Converter={StaticResource BoolToVis}}">
+
+    <!-- Панель приложения: контент слота NavigationPanel -->
+    <ContentPresenter x:Name="NavPresenter"
+                      Content="{Binding NavigationPanel, ElementName=Root}" />
+
+    <!-- Стандартная панель Shell: видна только при пустом слоте -->
+    <Border Background="#F0F0F0" Padding="4">
+        <Border.Style>
+            <Style TargetType="Border">
+                <Setter Property="Visibility" Value="Collapsed" />
+                <Style.Triggers>
+                    <DataTrigger Binding="{Binding NavigationPanel, ElementName=Root}" Value="{x:Null}">
+                        <Setter Property="Visibility" Value="Visible" />
+                    </DataTrigger>
+                </Style.Triggers>
+            </Style>
+        </Border.Style>
+        <!-- кнопки ← → ⌂ ↻ × ↗ и адресная строка — см. BrowserView.xaml -->
+    </Border>
+</Grid>
 
 <wv2:WebView2 x:Name="WebView" Grid.Row="1" />
 ```
@@ -66,9 +74,10 @@ public object? NavigationPanel
 
 Детали, которые важно знать:
 
-- `DefaultNavigationPanel` — ресурс внутри `BrowserView.xaml` с `x:Shared="False"`:
-  каждая вкладка-браузер получает **свой** экземпляр панели, а не общий Border.
-- Видимость навешена на сам `NavPresenter`, а не на контент — поэтому
+- Стандартная панель — статический элемент дерева `BrowserView` (не ресурс):
+  один экземпляр на вкладку, контент ничем не подменяется; триггер переключает
+  только видимость (почему так — §6, п. 3).
+- Видимость навешена на внешний `Grid` слота, а не на контент — поэтому
   `IsNavigationPanelVisible` прячет панель **целиком**: и стандартную, и
   подставленную приложением.
 - Code-behind `BrowserView` про панель ничего не знает — один обработчик `Loaded`:
@@ -129,7 +138,7 @@ no-op: панель можно строить, не опасаясь поряд�
 
 - полный набор команд и адресная строка — биндинги стандартной панели идут на
   VM вкладки-наследника, ничего донастраивать не нужно;
-- свой экземпляр панели на каждую вкладку (`x:Shared="False"`);
+- свой экземпляр панели на каждую вкладку (панель — элемент дерева `BrowserView`);
 - переключение видимости через `IsNavigationPanelVisible` — то же, что и у
   кастомной панели;
 - нулевой code-behind: мост приходит в конструктор VM от DI, привязку к контролу
@@ -147,8 +156,9 @@ no-op: панель можно строить, не опасаясь поряд�
 ## 4. Сценарий B — своя панель в слоте
 
 Слот принимает любой `object`; на практике — разметка WPF через синтаксис
-property element. Живой пример в репозитории — текущий `AdamPadBrowserView.xaml`
-(его разметка совпадает с дефолтом). Пример с дополнением приложения —
+property element. До упрощения 16.12.2026 так была устроена панель
+`AdamPadBrowserView` (её разметка совпадала с дефолтом); после упрощения
+обёртка пустая — сценарий A. Пример с дополнением приложения —
 индикатор загрузки на `IsLoading`:
 
 ```xml
@@ -237,16 +247,23 @@ doc.IsNavigationPanelVisible = false;
 
 ## 6. Ограничения и подводные камни
 
-1. **Дефолтную панель расширить нельзя.** `DefaultNavigationPanel` — приватный
-   ресурс `BrowserView`: достать и дополнить его из приложения нельзя. Два
+1. **Дефолтную панель расширить нельзя.** Стандартная панель — внутренняя
+   разметка `BrowserView` (не экспортируется): достать и дополнить её из
+   приложения нельзя. Два
    варианта — пустой слот (дефолт целиком) или своя разметка в слоте целиком;
    «дефолт + одна своя кнопка» не собрать.
 2. **Namespace вида** — `AvalonPad.Shell.Views` (см. §3).
-3. **`x:Shared="False"`** — экземпляр стандартной панели создаётся при каждой
-   подстановке триггера; не рассчитывайте на состояние контента панели между
-   пересозданиями. Панель должна быть stateless: AvalonDock может пересоздать вид
-   целиком (floating, перенос вкладки) — панель пересоздаётся вместе с ним, VM
-   при этом сохраняется (п. 6.8 architecture.md).
+3. **Не подменяйте контент триггер-сеттером со `StaticResource` на элемент
+   `x:Shared="False"`.** Именно так стандартная панель подставлялась до
+   16.12.2026 — и это давало два реальных дефекта: «дикие» тормоза при
+   перетаскивании окна (отложенная ресурс-ссылка пересоздавала панель при
+   переоценках стиля; A/B-проверка: с панелью в слоте — плавно, с пустым
+   слотом — подвисания) и невозврат панели после Collapsed→Visible —
+   в слоте оказывался `null` базового сеттера. Слот переработан: панель —
+   статический элемент дерева, триггер управляет только `Visibility`.
+   Общее правило остаётся: панель stateless — AvalonDock может пересоздать
+   вид целиком (floating, перенос вкладки), VM при этом сохраняется
+   (п. 6.8 architecture.md).
 4. **Скрывайте панель через VM, а не через `Visibility` контента.**
    `IsNavigationPanelVisible` — единый источник правды: его видит и панель
    «Свойства», и он одинаково прячет дефолт и кастом.
@@ -279,15 +296,17 @@ doc.IsNavigationPanelVisible = false;
 | Своя разметка панели | property element `BrowserView.NavigationPanel` |
 | Скрыть/показать панель вкладки | `vm.IsNavigationPanelVisible = false/true` (или флажок в панели «Свойства») |
 | Своя кнопка/индикатор в панели | сценарий B + команда/свойство наследника VM |
-| Дефолтная панель + своя кнопка | нельзя: дефолт — приватный ресурс; скопируйте разметку в свой слот |
+| Дефолтная панель + своя кнопка | нельзя: дефолт — внутренняя разметка BrowserView; скопируйте разметку в свой слот |
 | Вернуть стандартную панель | очистить слот (`NavigationPanel` → `null`) |
 | Вкладка без панели при открытии | `doc.IsNavigationPanelVisible = false` после `Create<T>()` |
 
 ---
 
 *Составлено: 16.12.2026. Обновлено: 16.12.2026 — §5 синхронизирован с кодом:
-принудительное скрытие панели в `OpenBrowserTab` убрано (коммит `96de3d9`),
-вкладка по умолчанию открывается с панелью. Все положения и примеры сверены
-с фактическим кодом ветки `sandbox-state`: `BrowserView.xaml(.cs)`,
+принудительное скрытие панели в `OpenBrowserTab` убрано (коммит `96de3d9`);
+§1, §3, §6 — слот переработан: стандартная панель — статический элемент дерева
+вместо ресурса `x:Shared="False"` в триггер-сеттере (устранены тормоза при
+перетаскивании окна и невозврат панели после скрытия). Все положения и примеры
+сверены с фактическим кодом ветки `sandbox-state`: `BrowserView.xaml(.cs)`,
 `BaseBrowserViewModel.cs`, `AdamPadBrowserView.xaml(.cs)`, `BrowserViewModel.cs`,
 `MainViewModel.cs` (AdamPad). Стиль согласован с `docs/architecture.md`.*
