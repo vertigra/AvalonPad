@@ -41,10 +41,22 @@ public partial class BrowserView : UserControl
 
     private async void OnLoaded(object sender, RoutedEventArgs e)
     {
-        if (DataContext is BaseBrowserViewModel vm && vm.Navigator is BrowserNavigator navigator)
+        // async void: исключение здесь не поймает ничто выше — приложение
+        // падает. Сбой инициализации (Attach/InitializeAsync, Runtime,
+        // общая среда WebView2) не должен ронять окно: локальный барьер,
+        // вкладка остаётся пустой (см. п. 2.1 code-review.md — глобальная
+        // обработка исключений делается отдельным пунктом).
+        try
         {
-            navigator.Attach(WebView);
-            await navigator.InitializeAsync();
+            if (DataContext is BaseBrowserViewModel vm && vm.Navigator is BrowserNavigator navigator)
+            {
+                navigator.Attach(WebView);
+                await navigator.InitializeAsync();
+            }
+        }
+        catch (Exception)
+        {
+            // Вкладка остаётся пустой; детали — в логах моста (BrowserNavigator).
         }
     }
 }

@@ -128,12 +128,19 @@ public sealed partial class MainViewModel : BaseMainViewModel
     /// путь, никакого new в коде приложения. Политика target="_blank"
     /// (новая вкладка) живёт в самом наследнике — подписка в его
     /// конструкторе, поэтому MainViewModel больше не подписывается.
+    ///
+    /// Панель навигации при открытии НЕ скрывается: вкладка открывается со
+    /// стандартной панелью (пустой слот NavigationPanel). Раньше здесь стоял
+    /// принудительный doc.IsNavigationPanelVisible = false — вкладка всегда
+    /// открывалась без панели, и управление видимостью через панель
+    /// «Свойства» выглядело сломанным. Скрыть панель — осознанное действие:
+    /// флажок IsNavigationPanelVisible в панели «Свойства» или код
+    /// (docs/avalonpad-navigation-panel.md, §5).
     /// </summary>
     [RelayCommand]
     private void OpenBrowserTab(string? url)
     {
         BrowserViewModel doc = mDocumentsFactory.Create<BrowserViewModel>();
-        doc.IsNavigationPanelVisible = false;
 
         // Приложение настраивает вкладку под себя: своя стартовая страница.
         // Запрошенный адрес — и первый Url тоже: BeginNavigation ведёт на

@@ -2,6 +2,7 @@ using AvalonPad.Shell.ViewModels;
 using Microsoft.Extensions.Logging;
 using Microsoft.Web.WebView2.Core;
 using Microsoft.Web.WebView2.Wpf;
+using System.IO;
 using System.Runtime.CompilerServices;
 using System.Windows.Controls;
 
@@ -65,9 +66,42 @@ public sealed partial class BrowserNavigator : IBrowserNavigator
     private BaseBrowserViewModel? mViewModel;
     private bool mEventsAttached;
 
+    /// <summary>
+    /// Общая среда WebView2 на процесс (п. 4.7 code-review.md): один
+    /// CoreWebView2Environment и одна явная папка данных пользователя на все
+    /// вкладки. Без неё каждый контрол WebView2 строит свою среду против
+    /// папки по умолчанию (каталог exe, часто недоступный на запись):
+    /// медленная инициализация каждой вкладки и конкуренция за папку между
+    /// вкладками. Явная UDF — предсказуемое место данных и быстрый старт
+    /// последующих вкладок (разделение среды по документации WebView2:
+    /// все контролы приложения указывают на одну UDF).
+    /// </summary>
+    private static CoreWebView2Environment? mEnvironment;
+
     public BrowserNavigator(ILogger<BrowserNavigator> logger)
     {
         mLogger = logger;
+    }
+
+    /// <summary>
+    /// Ленивая общая среда: создаётся один раз на процесс, все контролы
+    /// получают её через EnsureCoreWebView2Async(environment). Сбой создания
+    /// не кэшируется — следующая вкладка повторит попытку (Runtime мог
+    /// появиться или папка освободиться).
+    /// </summary>
+    private static async Task<CoreWebView2Environment> GetEnvironmentAsync()
+    {
+        if (mEnvironment is not null)
+            return mEnvironment;
+
+        string userDataFolder = Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+            "AvalonPad",
+            "WebView2");
+
+        CoreWebView2Environment environment = await CoreWebView2Environment.CreateAsync(userDataFolder: userDataFolder);
+        mEnvironment = environment;
+        return environment;
     }
 
     /// <summary>
@@ -105,7 +139,10 @@ public sealed partial class BrowserNavigator : IBrowserNavigator
         {
             try
             {
-                await mWebView.EnsureCoreWebView2Async();
+                // Общая среда процесса: повторная инициализация вкладки
+                // (пересоздание вида AvalonDock) и новые вкладки стартуют
+                // быстро, без конкуренции за папку данных.
+                await mWebView.EnsureCoreWebView2Async(await GetEnvironmentAsync());
             }
             catch (Exception ex)
             {
