@@ -6,34 +6,6 @@
 
     <UserControl.Resources>
         <BooleanToVisibilityConverter x:Key="BoolToVis" />
-
-        <!-- Стандартная панель навигации Shell -->
-        <Border x:Key="DefaultNavigationPanel"
-                x:Shared="False"
-                Background="#F0F0F0" 
-                Padding="4">
-            <DockPanel LastChildFill="True">
-                <StackPanel DockPanel.Dock="Left" Orientation="Horizontal">
-                    <Button Command="{Binding GoBackCommand}" Content="←" Width="28" Margin="0,0,2,0" ToolTip="Назад" />
-                    <Button Command="{Binding GoForwardCommand}" Content="→" Width="28" Margin="0,0,2,0" ToolTip="Вперёд" />
-                    <Button Command="{Binding GoHomeCommand}" Content="⌂" Width="28" Margin="0,0,2,0" ToolTip="Домашняя страница" />
-                    <Button Command="{Binding ReloadCommand}" Content="↻" Width="28" Margin="0,0,2,0" ToolTip="Обновить" />
-                    <Button Command="{Binding StopCommand}" Content="×" Width="28" Margin="0,0,6,0" ToolTip="Остановить" />
-                </StackPanel>
-
-                <Button DockPanel.Dock="Right"
-                        Command="{Binding OpenExternalCommand}"
-                        Content="↗" Width="28" Margin="6,0,0,0"
-                        ToolTip="Открыть во внешнем браузере" />
-
-                <TextBox Text="{Binding AddressText, UpdateSourceTrigger=PropertyChanged}"
-                         VerticalContentAlignment="Center">
-                    <TextBox.InputBindings>
-                        <KeyBinding Key="Enter" Command="{Binding GoCommand}" />
-                    </TextBox.InputBindings>
-                </TextBox>
-            </DockPanel>
-        </Border>
     </UserControl.Resources>
 
     <Grid>
@@ -42,24 +14,55 @@
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
 
-        <!-- Слот для панели навигации. Контент: кастомная панель приложения
-             (NavigationPanel) или стандартная панель из ресурсов, если слот
-             пуст. Видимостью слота управляет VM вкладки:
-             BaseBrowserViewModel.IsNavigationPanelVisible прячет панель
-             целиком — вместе с кастомной панелью приложения. -->
-        <ContentPresenter x:Name="NavPresenter" Grid.Row="0"
-                          Visibility="{Binding IsNavigationPanelVisible, Converter={StaticResource BoolToVis}}">
-            <ContentPresenter.Style>
-                <Style TargetType="ContentPresenter">
-                    <Setter Property="Content" Value="{Binding NavigationPanel, ElementName=Root}" />
-                    <Style.Triggers>
-                        <DataTrigger Binding="{Binding NavigationPanel, ElementName=Root}" Value="{x:Null}">
-                            <Setter Property="Content" Value="{StaticResource DefaultNavigationPanel}" />
-                        </DataTrigger>
-                    </Style.Triggers>
-                </Style>
-            </ContentPresenter.Style>
-        </ContentPresenter>
+        <!-- Слот панели навигации. Видимостью слота целиком управляет VM
+             вкладки (BaseBrowserViewModel.IsNavigationPanelVisible):
+             прячется и стандартная панель, и панель приложения. -->
+        <Grid Grid.Row="0"
+              Visibility="{Binding IsNavigationPanelVisible, Converter={StaticResource BoolToVis}}">
+
+            <!-- Панель приложения: контент слота NavigationPanel. Пустой
+                 слот не рисует ничего. -->
+            <ContentPresenter x:Name="NavPresenter"
+                              Content="{Binding NavigationPanel, ElementName=Root}" />
+
+            <!-- Стандартная панель Shell: обычный элемент дерева вида —
+                 один экземпляр на вкладку, без x:Shared и без подмены
+                 контента триггером. Видна только при пустом слоте:
+                 триггер управляет исключительно Visibility. -->
+            <Border Background="#F0F0F0" Padding="4">
+                <Border.Style>
+                    <Style TargetType="Border">
+                        <Setter Property="Visibility" Value="Collapsed" />
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding NavigationPanel, ElementName=Root}" Value="{x:Null}">
+                                <Setter Property="Visibility" Value="Visible" />
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </Border.Style>
+                <DockPanel LastChildFill="True">
+                    <StackPanel DockPanel.Dock="Left" Orientation="Horizontal">
+                        <Button Command="{Binding GoBackCommand}" Content="←" Width="28" Margin="0,0,2,0" ToolTip="Назад" />
+                        <Button Command="{Binding GoForwardCommand}" Content="→" Width="28" Margin="0,0,2,0" ToolTip="Вперёд" />
+                        <Button Command="{Binding GoHomeCommand}" Content="⌂" Width="28" Margin="0,0,2,0" ToolTip="Домашняя страница" />
+                        <Button Command="{Binding ReloadCommand}" Content="↻" Width="28" Margin="0,0,2,0" ToolTip="Обновить" />
+                        <Button Command="{Binding StopCommand}" Content="×" Width="28" Margin="0,0,6,0" ToolTip="Остановить" />
+                    </StackPanel>
+
+                    <Button DockPanel.Dock="Right"
+                            Command="{Binding OpenExternalCommand}"
+                            Content="↗" Width="28" Margin="6,0,0,0"
+                            ToolTip="Открыть во внешнем браузере" />
+
+                    <TextBox Text="{Binding AddressText, UpdateSourceTrigger=PropertyChanged}"
+                             VerticalContentAlignment="Center">
+                        <TextBox.InputBindings>
+                            <KeyBinding Key="Enter" Command="{Binding GoCommand}" />
+                        </TextBox.InputBindings>
+                    </TextBox>
+                </DockPanel>
+            </Border>
+        </Grid>
 
         <wv2:WebView2 x:Name="WebView" Grid.Row="1" />
     </Grid>

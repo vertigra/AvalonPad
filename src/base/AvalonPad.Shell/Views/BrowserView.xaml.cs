@@ -9,8 +9,10 @@ namespace AvalonPad.Shell.Views;
 /// Вид базового документа-браузера (Shell). Предметной логики здесь нет.
 /// Панель навигации — слот: приложение может подставить свою разметку через
 /// свойство <see cref="NavigationPanel"/> (см. AdamPadBrowserView, п. 6.7);
-/// пустой слот заполняется стандартной панелью из ресурсов. Видимость слота
-/// управляется VM вкладки — BaseBrowserViewModel.IsNavigationPanelVisible.
+/// при пустом слоте видна стандартная панель — статический элемент дерева
+/// вида, триггер управляет только её Visibility (без x:Shared и подмены
+/// контента — см. docs/avalonpad-navigation-panel.md). Видимость слота
+/// целиком управляется VM вкладки — BaseBrowserViewModel.IsNavigationPanelVisible.
 ///
 /// Мост WebView2 ↔ VM — transient-сервис <see cref="AvalonPad.Shell.Services.BrowserNavigator"/>
 /// (п. 6.8 в docs/architecture.md): контейнер выдаёт его вместе с VM,
