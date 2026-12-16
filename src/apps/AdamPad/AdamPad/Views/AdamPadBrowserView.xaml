@@ -3,34 +3,10 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:shellviews="clr-namespace:AvalonPad.Shell.Views;assembly=AvalonPad.Shell">
 
-    <shellviews:BrowserView>
-        <shellviews:BrowserView.NavigationPanel>
-            <!-- Кастомная панель AdamPad в слоте NavigationPanel базового
-                 BrowserView. DataContext здесь — BrowserViewModel (наследник
-                 BaseBrowserViewModel): биндинги совпадают с базовой панелью -->
-            <Border Background="#F0F0F0" Padding="4">
-                <DockPanel LastChildFill="True">
-                    <StackPanel DockPanel.Dock="Left" Orientation="Horizontal">
-                        <Button Command="{Binding GoBackCommand}" Content="←" Width="28" Margin="0,0,2,0" ToolTip="Назад" />
-                        <Button Command="{Binding GoForwardCommand}" Content="→" Width="28" Margin="0,0,2,0" ToolTip="Вперёд" />
-                        <Button Command="{Binding GoHomeCommand}" Content="⌂" Width="28" Margin="0,0,2,0" ToolTip="Домашняя страница" />
-                        <Button Command="{Binding ReloadCommand}" Content="↻" Width="28" Margin="0,0,2,0" ToolTip="Обновить" />
-                        <Button Command="{Binding StopCommand}" Content="×" Width="28" Margin="0,0,6,0" ToolTip="Остановить" />
-                    </StackPanel>
-
-                    <Button DockPanel.Dock="Right"
-                            Command="{Binding OpenExternalCommand}"
-                            Content="↗" Width="28" Margin="6,0,0,0"
-                            ToolTip="Открыть во внешнем браузере" />
-
-                    <TextBox Text="{Binding AddressText, UpdateSourceTrigger=PropertyChanged}"
-                             VerticalContentAlignment="Center">
-                        <TextBox.InputBindings>
-                            <KeyBinding Key="Enter" Command="{Binding GoCommand}" />
-                        </TextBox.InputBindings>
-                    </TextBox>
-                </DockPanel>
-            </Border>
-        </shellviews:BrowserView.NavigationPanel>
-    </shellviews:BrowserView>
+    <!-- Обёртка над базовым BrowserView (п. 6.7 docs/architecture.md): класс
+         сохранён для DataTemplate по типу BrowserViewModel (App.xaml) и как
+         точка расширения вида. Слот NavigationPanel пуст — Shell показывает
+         стандартную панель навигации (docs/avalonpad-navigation-panel.md,
+         сценарий A); дублировать её разметку здесь не нужно. -->
+    <shellviews:BrowserView/>
 </UserControl>
