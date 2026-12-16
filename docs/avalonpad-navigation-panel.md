@@ -214,13 +214,20 @@ property element. Живой пример в репозитории — теку
 1. **Панель «Свойства»**: у активной вкладки-браузера виден флажок
    `IsNavigationPanelVisible` — видимость переключается пользователем без кода
    (контракт атрибутов — `docs/avalonpad-property-attributes.md`).
-2. **Код приложения**: так AdamPad открывает вкладку из меню без панели:
+2. **Код приложения**: скрыть панель осознанно — например, для служебной
+   вкладки, открываемой программно и не рассчитанной на UI:
 
 ```csharp
 // AdamPad/ViewModels/MainViewModel.cs, OpenBrowserTab (выдержка)
 BrowserViewModel doc = mDocumentsFactory.Create<BrowserViewModel>();
 doc.IsNavigationPanelVisible = false;
 ```
+
+По умолчанию вкладка открывается **с панелью**: `OpenBrowserTab` AdamPad больше
+не ставит `false` принудительно (раньше каждая новая вкладка из меню открывалась
+без панели — из-за этого флажок в «Свойствах» выглядел неуправляющим; убрано
+16.12.2026, коммит `96de3d9`). Флажок `IsNavigationPanelVisible` у новой вкладки
+включён, снятие скрывает панель — в обе стороны.
 
 Нюанс: видимость **не персистится**. `workspace.json` хранит только общие поля
 вкладки и её `IPersistableDocument`-состояние (у браузера — URL в поле `Content`),
@@ -278,7 +285,9 @@ doc.IsNavigationPanelVisible = false;
 
 ---
 
-*Составлено: 16.12.2026. Все положения и примеры сверены с фактическим кодом ветки
-`sandbox-state`: `BrowserView.xaml(.cs)`, `BaseBrowserViewModel.cs`,
-`AdamPadBrowserView.xaml(.cs)`, `BrowserViewModel.cs`, `MainViewModel.cs` (AdamPad).
-Стиль согласован с `docs/architecture.md`.*
+*Составлено: 16.12.2026. Обновлено: 16.12.2026 — §5 синхронизирован с кодом:
+принудительное скрытие панели в `OpenBrowserTab` убрано (коммит `96de3d9`),
+вкладка по умолчанию открывается с панелью. Все положения и примеры сверены
+с фактическим кодом ветки `sandbox-state`: `BrowserView.xaml(.cs)`,
+`BaseBrowserViewModel.cs`, `AdamPadBrowserView.xaml(.cs)`, `BrowserViewModel.cs`,
+`MainViewModel.cs` (AdamPad). Стиль согласован с `docs/architecture.md`.*
