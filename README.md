@@ -337,9 +337,10 @@ BaseMainViewModel.OnWindowLoaded(window) → PersistenceService.Restore(window)
 ## Документация
 
 - [docs/architecture.md](docs/architecture.md) — архитектура монорепы, правило «куда класть новый код», сценарии расширения (пп. 6.1–6.12), подводные камни, принятые решения.
+- [docs/avalonpad-navigation-panel.md](docs/avalonpad-navigation-panel.md) — панель навигации вкладки-браузера: слот `NavigationPanel`, стандартная и кастомная панель (сценарии с примерами), контракт биндингов, `IsNavigationPanelVisible`.
 - [docs/avalonpad-property-attributes.md](docs/avalonpad-property-attributes.md) — семейство атрибутов `System.ComponentModel` и контракт панели «Свойства» (`[Browsable]`, `[ReadOnly]`, `[DisplayName]`, `[Description]`, `[Category]`).
 - [docs/code-review.md](docs/code-review.md) — аудит кода (26.11.2026) с последующими статусами пунктов.
 
 ---
 
-*README актуализирован по состоянию ветки `sandbox-state` на 15.12.2026; все описания сверены с фактическим кодом репозитория. Стиль согласован с `docs/architecture.md`.*
+*README актуализирован по состоянию ветки `sandbox-state` на 16.12.2026; все описания сверены с фактическим кодом репозитория. Стиль согласован с `docs/architecture.md`.*
