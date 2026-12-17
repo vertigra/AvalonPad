@@ -1,22 +1,37 @@
 using CommunityToolkit.Mvvm.ComponentModel;
-using System;
 using System.ComponentModel;
 using System.Globalization;
 using System.Reflection;
 
 namespace AvalonPad.Shell.ViewModels;
 
-/// <summary>Как отображать и редактировать свойство в панели «Свойства».</summary>
+/// <summary>
+/// Как отображать и редактировать свойство в панели «Свойства».
+/// </summary>
 public enum PropertyEditorKind
 {
-    /// <summary>Только чтение: тип сложный, нет сеттера или помечено [ReadOnly(true)].</summary>
+    /// <summary>
+    /// Только чтение (текст): тип сложный, нет сеттера или помечено [ReadOnly(true)].
+    /// bool при этом уходит в BooleanReadOnly — флажок виден, но заблокирован.
+    /// </summary>
     ReadOnly,
 
-    /// <summary>Строка или число — однострочный TextBox (коммит при потере фокуса).</summary>
+    /// <summary>
+    /// Строка или число — однострочный TextBox (коммит при потере фокуса).
+    /// </summary>
     Text,
 
-    /// <summary>bool (в т.ч. bool?) — CheckBox.</summary>
-    Boolean
+    /// <summary>
+    /// bool (в т.ч. bool?) — CheckBox.
+    /// </summary>
+    Boolean,
+
+    /// <summary>
+    /// bool (в т.ч. bool?) без права правки — [ReadOnly(true)], нет сеттера
+    /// или вычисляемая строка. Флажок отображается (состояние видно), но
+    /// заблокирован (IsEnabled=false) и привязан в Mode=OneWay: править нельзя.
+    /// </summary>
+    BooleanReadOnly
 }
 
 /// <summary>
@@ -25,7 +40,9 @@ public enum PropertyEditorKind
 /// значение, а для правимых свойств даёт редактор. Какие свойства показывать
 /// и разрешать к правке, решает сам документ стандартными атрибутами
 /// System.ComponentModel: [Browsable(false)] — скрыть, [ReadOnly(true)] —
-/// запретить правку, [DisplayName]/[Description] — подпись и подсказка.
+/// запретить правку, [DisplayName]/[Description] — подпись и подсказка,
+/// [Category] — категория (заголовок группы в разметке панели; «пустая»
+/// категория — в конец списка без заголовка).
 ///
 /// Второй вариант строки — вычисляемая (конструктор от делегата значения,
 /// без PropertyInfo): её добавляют наследники панели для своих предметных
@@ -51,22 +68,30 @@ public sealed partial class PropertyItemViewModel : ObservableObject
 
         DisplayName = property.GetCustomAttribute<DisplayNameAttribute>()?.DisplayName ?? property.Name;
         Description = property.GetCustomAttribute<DescriptionAttribute>()?.Description ?? string.Empty;
+
+
+        Category = property.GetCustomAttribute<CategoryAttribute>()?.Category ?? string.Empty;
         TypeName = FriendlyTypeName(property.PropertyType);
-        IsEditable = property.CanWrite
-            && !(property.GetCustomAttribute<ReadOnlyAttribute>()?.IsReadOnly ?? false)
+        IsEditable = property.CanWrite && !(property.GetCustomAttribute<ReadOnlyAttribute>()?.IsReadOnly ?? false)
             && IsSimpleEditableType(property.PropertyType);
 
         Hint = Description.Length == 0
             ? $"{TypeName}"
             : $"{TypeName}{Environment.NewLine}{Description}";
 
+        // Тип значения определяет вид строки даже без права правки:
+        // read-only bool показывает заблокированный флажок, а не текст
+        // «True»/«False» (как у прочих read-only строк).
+        Type underlying = Nullable.GetUnderlyingType(property.PropertyType) ?? property.PropertyType;
+
         if (!IsEditable)
         {
-            EditorKind = PropertyEditorKind.ReadOnly;
+            EditorKind = underlying == typeof(bool)
+                ? PropertyEditorKind.BooleanReadOnly
+                : PropertyEditorKind.ReadOnly;
         }
         else
         {
-            Type underlying = Nullable.GetUnderlyingType(property.PropertyType) ?? property.PropertyType;
             EditorKind = underlying == typeof(bool) ? PropertyEditorKind.Boolean : PropertyEditorKind.Text;
         }
     }
@@ -80,8 +105,11 @@ public sealed partial class PropertyItemViewModel : ObservableObject
     /// </summary>
     /// <param name="displayName">Подпись строки в панели.</param>
     /// <param name="value">Делегат значения (вызывается при каждом обновлении панели).</param>
-    /// <param name="typeName">Имя типа значения для подсказки, например «int».</param>
-    public PropertyItemViewModel(string displayName, Func<object?> value, string typeName)
+    /// <param name="typeName">Имя типа значения для подсказки, например «int»;
+    /// «bool»/«bool?» дают заблокированный флажок вместо текста.</param>
+    /// <param name="category">Категория строки (как [Category] у свойств);
+    /// по умолчанию пустая — «пустая» категория: в конец списка, без заголовка.</param>
+    public PropertyItemViewModel(string displayName, Func<object?> value, string typeName, string category = "")
     {
         mOwner = null;
         mProperty = null;
@@ -90,9 +118,17 @@ public sealed partial class PropertyItemViewModel : ObservableObject
         DisplayName = displayName;
         Description = string.Empty;
         TypeName = typeName;
+
+        Category = category;
         IsEditable = false;
         Hint = typeName;
-        EditorKind = PropertyEditorKind.ReadOnly;
+
+        // Вычисляемая строка всегда без права правки; bool по соглашению
+        // typeName показывает заблокированный флажок, как read-only bool
+        // строк отражения.
+        EditorKind = typeName == "bool" || typeName == "bool?"
+            ? PropertyEditorKind.BooleanReadOnly
+            : PropertyEditorKind.ReadOnly;
     }
 
     /// <summary>Имя свойства (или [DisplayName]).</summary>
@@ -100,6 +136,15 @@ public sealed partial class PropertyItemViewModel : ObservableObject
 
     /// <summary>Описание из [Description] (пусто, если не задано).</summary>
     public string Description { get; }
+
+    /// <summary>
+    /// Категория из [Category]; без атрибута — пустая строка («пустая»
+    /// категория). Панель строит по ней группы: именованные категории —
+    /// заголовки в разметке (GroupStyle), «пустая» уходит в конец списка
+    /// без заголовка. Порядок групп и строк внутри групп задаёт сортировка
+    /// строк в PropertiesToolboxViewModel.BuildPropertyRows.
+    /// </summary>
+    public string Category { get; }
 
     /// <summary>Подсказка: тип свойства и [Description], если задан.</summary>
     public string Hint { get; }

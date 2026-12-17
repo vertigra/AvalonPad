@@ -1,11 +1,9 @@
-using AvalonPad.Core.AvalonDock.Services;
-using AvalonPad.Core.Models;
-using AvalonPad.Core.Services;
-using AvalonPad.Core.Services.AvalonDock;
 using AdamPad.Core.Models;
-using AdamPad.Factories;
 using AdamPad.Services;
 using AdamPad.ViewModels;
+using AvalonPad.Core.AvalonDock.Services;
+using AvalonPad.Core.Services;
+using AvalonPad.Core.Services.AvalonDock;
 using AvalonPad.Shell.Extensions;
 using AvalonPad.Shell.Services;
 using AvalonPad.Shell.ViewModels;
@@ -82,7 +80,7 @@ public partial class App : Application
             .ConfigureServices((_, services) =>
             {
                 services.AddSingleton<IAppPathService>(appPathService);
-                services.AddSingleton<AdamPadSettings>(settings);
+                services.AddSingleton(settings);
                 services.AddSingleton<ISettingsService>(settingsService);
 
                 // Serilog.ILogger — глобальный логер
@@ -126,29 +124,35 @@ public partial class App : Application
                 // Сервис управления панелями (Toolbox)
                 services.AddSingleton<IToolboxService, ToolboxService>();
 
-                // Специализированная фабрика редактора: создаёт документы через
-                // DocumentCatalog (единый путь с восстановлением workspace),
-                // сама только настраивает экземпляр
-                services.AddSingleton<IEditorTabViewModelFactory, EditorTabViewModelFactory>();
-
                 // Каталог документов: какие типы восстанавливать из workspace.json
                 // (PersistenceService конкретных типов не знает)
-                services.AddSingleton<IDocumentCatalog, DocumentCatalog>();
+                services.AddSingleton<IDocumentsFactory, DocumentsFactory>();
 
                 // Сервис по управлению документами
                 services.AddSingleton<IDockWindowService, DockWindowService>();
 
                 // --- Документы: каждый раз новый экземпляр (transient) ---
+                // Мост WebView2 ↔ VM вкладки браузера — тоже transient: контейнер
+                // выдаёт его вместе с VM (п. 6.8), вид привязывает мост к контролу
+                services.AddTransient<IBrowserNavigator, BrowserNavigator>();
                 services.AddTransient<EditorTabViewModel>();
-                services.AddTransient<BrowserDocumentViewModel>();
+
+                // Вкладка браузера AdamPad — наследник базового (п. 6.7): новые
+                // вкладки создаются этим типом; политика target="_blank" — в самом
+                // наследнике. Базовый тип абстрактный и в DI не регистрируется
+                // (п. 6.12): вкладки workspace.json старых версий, сохранённые
+                // с именем базового типа, каталог восстанавливает этим наследником
+                services.AddTransient<BrowserViewModel>();
 
                 services.AddSingleton<SettingsViewModel>();
 
                 // --- Панели (один экземпляр на всё приложение) ---
-                // «Свойства» — свой наследник базовой панели Shell с
-                // предметными строками AdamPad (константа приложения,
-                // счётчики редактора); базовую панель не регистрируем
-                services.AddSingleton<AdamPad.ViewModels.AdamPadPropertiesToolboxViewModel>();
+                // «Свойства» — свой наследник базовой панели Shell (строки
+                // отражения базы + строка «Приложение»); рядом — VM футера-сводки
+                // (символы/слова/строки), которую наследник подставляет в слот
+                // ExtensionContent базовой панели. Базовую панель не регистрируем
+                services.AddSingleton<DocumentStatsViewModel>();
+                services.AddSingleton<AdamPadPropertiesToolboxViewModel>();
                 services.AddSingleton<OutputToolboxViewModel>();
 
                 // --- Главная ViewModel и главное окно — свои у приложения ---

@@ -1,131 +1,64 @@
+using AvalonPad.Shell.Services;
 using AvalonPad.Shell.ViewModels;
-using Microsoft.Web.WebView2.Core;
-using System;
 using System.Windows;
 using System.Windows.Controls;
 
 namespace AvalonPad.Shell.Views;
 
 /// <summary>
-/// Вид документа-браузера (Shell). Code-behind — только «адаптер»:
-/// реализует IBrowserNavigator (команды VM → WebView2) и транслирует
-/// события WebView2 обратно в BrowserDocumentViewModel. Предметной
-/// логики здесь нет — потому вид и живёт в Shell, а не в приложении.
+/// Вид базового документа-браузера (Shell). Предметной логики здесь нет.
+/// Панель навигации — слот: приложение может подставить свою разметку через
+/// свойство <see cref="NavigationPanel"/> (см. AdamPadBrowserView, п. 6.7);
+/// при пустом слоте видна стандартная панель — статический элемент дерева
+/// вида, триггер управляет только её Visibility (без x:Shared и подмены
+/// контента — см. docs/avalonpad-navigation-panel.md). Видимость слота
+/// целиком управляется VM вкладки — BaseBrowserViewModel.IsNavigationPanelVisible.
+///
+/// Мост WebView2 ↔ VM — transient-сервис <see cref="AvalonPad.Shell.Services.BrowserNavigator"/>
+/// (п. 6.8 в docs/architecture.md): контейнер выдаёт его вместе с VM,
+/// code-behind только привязывает мост к контролу и запускает инициализацию
+/// в Loaded. false от InitializeAsync — Runtime недоступен, вкладка остаётся
+/// пустой (см. п. 8 «Подводные камни» в docs/architecture.md).
 /// </summary>
-public partial class BrowserView : UserControl, IBrowserNavigator
+public partial class BrowserView : UserControl
 {
-    private BrowserDocumentViewModel? mViewModel;
-    private bool mEventsAttached;
+    public static readonly DependencyProperty NavigationPanelProperty =
+        DependencyProperty.Register(
+            nameof(NavigationPanel),
+            typeof(object),
+            typeof(BrowserView),
+            new PropertyMetadata(null));
+
+    public object? NavigationPanel
+    {
+        get => GetValue(NavigationPanelProperty);
+        set => SetValue(NavigationPanelProperty, value);
+    }
 
     public BrowserView()
     {
         InitializeComponent();
-
-        DataContextChanged += OnDataContextChanged;
         Loaded += OnLoaded;
-    }
-
-    private void OnDataContextChanged(object sender, DependencyPropertyChangedEventArgs e)
-    {
-        mViewModel = e.NewValue as BrowserDocumentViewModel;
-
-        // Если контрол уже инициализирован (вид пересоздан AvalonDock) —
-        // сразу подставляем себя новым VM в качестве моста.
-        if (mViewModel is not null && mEventsAttached)
-            mViewModel.Navigator = this;
     }
 
     private async void OnLoaded(object sender, RoutedEventArgs e)
     {
-        if (mViewModel is null)
-            return;
-
-        CoreWebView2? core = WebView.CoreWebView2;
-
-        if (core is null)
+        // async void: исключение здесь не поймает ничто выше — приложение
+        // падает. Сбой инициализации (Attach/InitializeAsync, Runtime,
+        // общая среда WebView2) не должен ронять окно: локальный барьер,
+        // вкладка остаётся пустой (см. п. 2.1 code-review.md — глобальная
+        // обработка исключений делается отдельным пунктом).
+        try
         {
-            try
+            if (DataContext is BaseBrowserViewModel vm && vm.Navigator is BrowserNavigator navigator)
             {
-                await WebView.EnsureCoreWebView2Async();
+                navigator.Attach(WebView);
+                await navigator.InitializeAsync();
             }
-            catch (Exception)
-            {
-                // Evergreen Runtime не установлен или недоступен — вкладка
-                // остаётся пустой (Navigator не задан, команды навигации
-                // неактивны), приложение не падает. См. §8 «Подводные камни»
-                // в docs/architecture.md.
-                return;
-            }
-
-            core = WebView.CoreWebView2;
         }
-
-        if (core is null)
-            return;
-
-        if (!mEventsAttached)
+        catch (Exception)
         {
-            // События контрола → свойства VM. Подписка один раз на жизнь контрола.
-            core.DocumentTitleChanged += OnDocumentTitleChanged;
-            core.NewWindowRequested += OnNewWindowRequested;
-            WebView.NavigationStarting += OnNavigationStarting;
-            WebView.NavigationCompleted += OnNavigationCompleted;
-            WebView.SourceChanged += OnSourceChanged;
-
-            mEventsAttached = true;
+            // Вкладка остаётся пустой; детали — в логах моста (BrowserNavigator).
         }
-
-        mViewModel.Navigator = this;
-        mViewModel.BeginNavigation();
     }
-
-    // --- События WebView2 → VM ---
-
-    private void OnDocumentTitleChanged(object? sender, object e)
-    {
-        if (mViewModel is null || WebView.CoreWebView2 is null)
-            return;
-
-        mViewModel.Title = WebView.CoreWebView2.DocumentTitle;
-        mViewModel.ToolTip = WebView.Source?.ToString() ?? string.Empty;
-    }
-
-    private void OnNavigationStarting(object? sender, CoreWebView2NavigationStartingEventArgs e)
-    {
-        mViewModel?.OnNavigationStateChanged(isLoading: true, WebView.CanGoBack, WebView.CanGoForward);
-    }
-
-    private void OnNavigationCompleted(object? sender, CoreWebView2NavigationCompletedEventArgs e)
-    {
-        mViewModel?.OnNavigationStateChanged(isLoading: false, WebView.CanGoBack, WebView.CanGoForward);
-    }
-
-    private void OnSourceChanged(object? sender, CoreWebView2SourceChangedEventArgs e)
-    {
-        // AddressText перезаписывается фактическим URL; редкий конфликт
-        // с ручным вводом адреса не критичен — Enter всё равно перейдёт.
-        mViewModel?.OnSourceChanged(WebView.Source?.ToString());
-    }
-
-    private void OnNewWindowRequested(object? sender, CoreWebView2NewWindowRequestedEventArgs e)
-    {
-        // target="_blank" — не внешнее окно, а событие VM: приложение решает
-        // само (например, открывает новую вкладку браузера, как AdamPad).
-        e.Handled = true;
-        mViewModel?.RaiseOpenInNewTab(e.Uri);
-    }
-
-    // --- IBrowserNavigator: команды VM → WebView2 ---
-
-    public string? CurrentUrl => WebView.Source?.ToString();
-
-    public void Navigate(string url) => WebView.Source = new Uri(url);
-
-    public void GoBack() => WebView.GoBack();
-
-    public void GoForward() => WebView.GoForward();
-
-    public void Reload() => WebView.Reload();
-
-    public void Stop() => WebView.Stop();
 }

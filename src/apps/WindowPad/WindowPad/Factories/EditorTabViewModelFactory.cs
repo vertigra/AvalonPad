@@ -28,9 +28,9 @@ public interface IEditorTabViewModelFactory
 
 public sealed class EditorTabViewModelFactory : IEditorTabViewModelFactory
 {
-    private readonly IDocumentCatalog mDocumentCatalog;
+    private readonly IDocumentsFactory mDocumentCatalog;
 
-    public EditorTabViewModelFactory(IDocumentCatalog documentCatalog)
+    public EditorTabViewModelFactory(IDocumentsFactory documentCatalog)
     {
         mDocumentCatalog = documentCatalog;
     }

@@ -3,10 +3,7 @@ using AvalonPad.Core.Services;
 using AvalonPad.Core.ViewModels;
 using AvalonPad.Shell.Messages;
 using CommunityToolkit.Mvvm.Messaging;
-using System;
-using System.Collections.Generic;
 using System.ComponentModel;
-using System.Linq;
 using System.Windows.Media;
 
 namespace AvalonPad.Shell.ViewModels;

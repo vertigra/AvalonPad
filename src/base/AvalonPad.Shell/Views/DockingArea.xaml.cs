@@ -8,7 +8,7 @@ namespace AvalonPad.Shell.Views;
 /// тема и StyleSelector. Окно приложения вставляет её одной строкой —
 /// &lt;shellviews:DockingArea /&gt; — и строит вокруг неё собственное меню.
 /// WindowManager-привязки (Documents/Anchorables) идут к DataContext окна,
-/// т.е. к MainViewModel наследника MainViewModelBase.
+/// т.е. к MainViewModel наследника BaseMainViewModel.
 /// </summary>
 public partial class DockingArea : UserControl
 {

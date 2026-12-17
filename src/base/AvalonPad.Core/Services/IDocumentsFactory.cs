@@ -7,7 +7,7 @@ namespace AvalonPad.Core.Services;
 /// Знание о конкретных типах документов живёт в приложении (реализация каталога),
 /// оболочка (Shell) работает только с контрактом.
 /// </summary>
-public interface IDocumentCatalog
+public interface IDocumentsFactory
 {
     /// <summary>
     /// Создать документ по имени типа. null — тип каталогу неизвестен.

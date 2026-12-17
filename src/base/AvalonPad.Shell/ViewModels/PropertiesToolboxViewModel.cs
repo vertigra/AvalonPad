@@ -3,10 +3,8 @@ using AvalonPad.Core.AvalonDock.Services;
 using AvalonPad.Core.AvalonDock.ViewModels;
 using AvalonPad.Core.ViewModels;
 using CommunityToolkit.Mvvm.ComponentModel;
-using System;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
-using System.Linq;
 using System.Reflection;
 
 namespace AvalonPad.Shell.ViewModels;
@@ -25,14 +23,24 @@ namespace AvalonPad.Shell.ViewModels;
 /// свои предметные строки (константы, вычисляемые значения — см.
 /// PropertyItemViewModel(имя, делегат, тип)). Пример —
 /// AdamPadPropertiesToolboxViewModel.
+///
+/// Категории ([Category]) — визуальная группировка: разметка строит по
+/// PropertyItemViewModel.Category группы с заголовками (GroupStyle);
+/// порядок групп и строк задаёт сортировка в BuildPropertyRows —
+/// именованные категории по алфавиту сверху, «пустая» (без [Category]) —
+/// в конец без заголовка.
+///
+/// Разметка — отдельный уровень расширения: (1) слот ExtensionContent —
+/// наследник VM подставляет туда свою VM, базовый вид показывает её под
+/// таблицей через DataTemplate приложения; (2) полное переопределение вида —
+/// свой UserControl приложения + DataTemplate по типу наследника VM.
 /// </summary>
 public partial class PropertiesToolboxViewModel : BaseToolboxViewModel
 {
     private readonly IDockWindowService mDockWindowService;
     private AvalonDocumentViewModel? mTrackedDocument;
 
-    public PropertiesToolboxViewModel(IDockWindowService dockWindowService)
-        : base("Свойства", nameof(PropertiesToolboxViewModel))
+    public PropertiesToolboxViewModel(IDockWindowService dockWindowService): base("Свойства", nameof(PropertiesToolboxViewModel))
     {
         mDockWindowService = dockWindowService;
         PreferredSide = AnchorSide.Right;
@@ -41,7 +49,9 @@ public partial class PropertiesToolboxViewModel : BaseToolboxViewModel
         Rebuild(mDockWindowService.ActiveDocument);
     }
 
-    /// <summary>Свойства активного документа (строки таблицы панели).</summary>
+    /// <summary>
+    /// Свойства активного документа (строки таблицы панели).
+    /// </summary>
     public ObservableCollection<PropertyItemViewModel> Properties { get; } = [];
 
     [ObservableProperty]
@@ -49,6 +59,17 @@ public partial class PropertiesToolboxViewModel : BaseToolboxViewModel
 
     [ObservableProperty]
     public partial bool HasDocument { get; private set; }
+
+    /// <summary>
+    /// Слот дополнения разметки: наследник панели подставляет сюда свою VM
+    /// (или любой контент) — базовый вид показывает его под таблицей свойств,
+    /// рендер через DataTemplate приложения по типу объекта. Пустой слот
+    /// не занимает места (ContentPresenter с null-контентом рисует ноль).
+    /// Так приложение «дополняет» разметку панели, не наследуя
+    /// сам вид (пример — DocumentStatsViewModel в AdamPad).
+    /// </summary>
+    [ObservableProperty]
+    public partial object? ExtensionContent { get; set; }
 
     private void OnDockPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
@@ -61,10 +82,9 @@ public partial class PropertiesToolboxViewModel : BaseToolboxViewModel
         if (ReferenceEquals(mTrackedDocument, document))
             return;
 
-        if (mTrackedDocument is not null)
-            mTrackedDocument.PropertyChanged -= OnDocumentPropertyChanged;
-
+        mTrackedDocument?.PropertyChanged -= OnDocumentPropertyChanged;
         mTrackedDocument = document;
+
         Properties.Clear();
 
         if (document is null)
@@ -88,17 +108,31 @@ public partial class PropertiesToolboxViewModel : BaseToolboxViewModel
     /// переопределить метод, вызвать базу и добавить свои предметные строки
     /// через Properties.Add — они обновляются вместе с остальными при каждом
     /// PropertyChanged документа.
+    ///
+    /// Порядок строк задаёт и порядок категорий в панели: именованные
+    /// ([Category]) — по алфавиту сверху, «пустая» категория — в конец без
+    /// заголовка; сами заголовки рисует разметка (GroupStyle по Category).
     /// </summary>
     protected virtual void BuildPropertyRows(AvalonDocumentViewModel document)
     {
         // Отражение по публичным свойствам: показываем только «простые» типы —
-        // сервисы, команды и коллекции в панель не попадают. Какие из них
-        // скрывать совсем ([Browsable(false)]) и запрещать к правке
+        // сервисы, команды и коллекции в панель не попадают.
+        // Какие из них скрывать совсем ([Browsable(false)]) и запрещать к правке
         // ([ReadOnly(true)]) — решает сам документ стандартными атрибутами.
+
+        // Порядок: именованные категории ([Category]) по алфавиту сверху,
+        // затем «пустая» категория (без атрибута или с пустой строкой) — в
+        // конец; внутри категории — по [DisplayName]/имени. Отсутствие
+        // [Category] даёт null-ключ, поэтому ранг (0 — именованная,
+        // 1 — «пустая») ставится отдельным ключом, а не порядком строк.
+        static string? CategoryName(PropertyInfo property) =>
+            property.GetCustomAttribute<CategoryAttribute>()?.Category is { Length: > 0 } name ? name : null;
+
         var items = document.GetType()
             .GetProperties(BindingFlags.Public | BindingFlags.Instance)
             .Where(IsDisplayable)
-            .OrderBy(p => p.GetCustomAttribute<CategoryAttribute>()?.Category, StringComparer.OrdinalIgnoreCase)
+            .OrderBy(p => CategoryName(p) is null ? 1 : 0)
+            .ThenBy(CategoryName, StringComparer.OrdinalIgnoreCase)
             .ThenBy(p => p.GetCustomAttribute<DisplayNameAttribute>()?.DisplayName ?? p.Name, StringComparer.OrdinalIgnoreCase);
 
         foreach (PropertyInfo property in items)

@@ -13,7 +13,7 @@ namespace WindowPad.Services;
 /// Знание о конкретных документах живёт здесь, а не в PersistenceService (Shell).
 /// Новые типы документов регистрируются методом Register.
 /// </summary>
-public sealed class DocumentCatalog : IDocumentCatalog
+public sealed class DocumentCatalog : IDocumentsFactory
 {
     private readonly Dictionary<string, Func<AvalonDocumentViewModel?>> mFactories = new(StringComparer.Ordinal);
     private readonly IServiceProvider mServices;

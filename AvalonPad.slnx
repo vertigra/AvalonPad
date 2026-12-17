@@ -15,6 +15,7 @@
   </Folder>
   <Folder Name="/_docs/">
     <File Path="docs/architecture.md" />
+    <File Path="docs/avalonpad-property-attributes.md" />
     <File Path="docs/code-review.md" />
     <File Path="README.md" />
   </Folder>

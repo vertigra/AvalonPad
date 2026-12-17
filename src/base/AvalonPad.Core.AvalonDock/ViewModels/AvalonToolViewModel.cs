@@ -20,8 +20,9 @@ public abstract partial class AvalonToolViewModel : ObservableObject
         ContentId = contentId;
     }
 
-    /// <summary>Идентификатор для сериализации layout.</summary>
-    /// 
+    /// <summary>
+    /// Идентификатор для сериализации layout.
+    /// </summary>
     [ObservableProperty]
     public partial string ContentId { get; set; }
 
@@ -29,7 +30,9 @@ public abstract partial class AvalonToolViewModel : ObservableObject
     public partial string Title { get; set; }
    
 
-    /// <summary>Сторона докинга по умолчанию — используется LayoutUpdateStrategy-ом.</summary>
+    /// <summary>
+    /// Сторона докинга по умолчанию — используется LayoutUpdateStrategy-ом.
+    /// </summary>
     [ObservableProperty]
     public partial AnchorSide PreferredSide { get; set; }
 
@@ -37,7 +40,9 @@ public abstract partial class AvalonToolViewModel : ObservableObject
     [ObservableProperty]
     public partial bool IsOpen { get; set;  }
 
-    /// <summary>Скрыта ли панель. Биндится напрямую на LayoutAnchorableItem.IsHidden (TwoWay).</summary>
+    /// <summary>
+    /// Скрыта ли панель. Биндится напрямую на LayoutAnchorableItem.IsHidden (TwoWay).
+    /// </summary>
     [ObservableProperty]
     public partial bool IsHidden { get; set; }
 

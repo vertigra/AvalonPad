@@ -1,9 +1,7 @@
 using AvalonPad.Core.AvalonDock.Services;
 using AvalonPad.Core.Services;
 using AvalonPad.Core.Services.AvalonDock;
-using AvalonPad.Shell.Services;
 using AvalonPad.Shell.ViewModels;
-using AdamPad.Factories;
 using CommunityToolkit.Mvvm.Input;
 using CommunityToolkit.Mvvm.Messaging;
 using System;
@@ -17,37 +15,34 @@ namespace AdamPad.ViewModels;
 /// редактора. Раньше это раздавалось оболочке через IAppModule — теперь
 /// Shell вызывает этот класс напрямую через DI (наследование вместо контракта).
 /// </summary>
-public sealed partial class MainViewModel : MainViewModelBase
+public sealed partial class MainViewModel : BaseMainViewModel
 {
-    private readonly IEditorTabViewModelFactory mEditorFactory;
+    //private readonly IEditorTabViewModelFactory mEditorFactory;
     private readonly IFileService mFileService;
     private readonly IDockWindowService mDockWindowService;
     private readonly IToolboxService mToolboxService;
     private readonly ILogService<MainViewModel> mLogService;
     private readonly IDialogService mDialogService;
-    private readonly IDocumentCatalog mDocumentCatalog;
+    private readonly IDocumentsFactory mDocumentsFactory;
 
     public MainViewModel(
         IToolboxService toolboxService,
         IThemeService themeService,
         IDockWindowService dockWindowService,
         IPersistenceService persistenceService,
-        ILogService<MainViewModelBase> logService,
+        ILogService<BaseMainViewModel> logService,
         IMessenger messenger,
-        IEditorTabViewModelFactory editorFactory,
         IFileService fileService,
         IDialogService dialogService,
         ILogService<MainViewModel> typedLogService,
-        IDocumentCatalog documentCatalog)
-        : base(toolboxService, themeService, dockWindowService, persistenceService, logService, messenger)
+        IDocumentsFactory documentFactory) : base(toolboxService, themeService, dockWindowService, persistenceService, logService, messenger)
     {
-        mEditorFactory = editorFactory;
         mFileService = fileService;
         mDockWindowService = dockWindowService;
         mToolboxService = toolboxService;
         mLogService = typedLogService;
         mDialogService = dialogService;
-        mDocumentCatalog = documentCatalog;
+        mDocumentsFactory = documentFactory;
 
         // Панели AdamPad (до восстановления workspace): «Свойства» — свой
         // наследник базовой панели Shell с предметными строками приложения
@@ -56,8 +51,9 @@ public sealed partial class MainViewModel : MainViewModelBase
         // Файл: пункты приложения, затем стандартные пункты Shell
         FileMenuItems.Add(new MenuItemViewModel("Новый документ", NewDocumentCommand, "Ctrl+N"));
         FileMenuItems.Add(new MenuItemViewModel("Открыть файл...", OpenFileCommand, "Ctrl+O"));
-        // Базовый тип документа из Shell (окно браузера) — приложение подключает
-        // его как готовый: пункт меню, регистрация в DI + каталоге, DataTemplate
+
+        // Своё приложение-браузер AdamPad — наследник базового типа Shell
+        // (п. 6.7): пункт меню, регистрация в DI + каталоге, DataTemplate
         FileMenuItems.Add(new MenuItemViewModel("Новая вкладка браузера", OpenBrowserTabCommand, "Ctrl+T"));
         AppendStandardFileItems();
 
@@ -71,7 +67,10 @@ public sealed partial class MainViewModel : MainViewModelBase
     [RelayCommand]
     private void NewDocument()
     {
-        var doc = mEditorFactory.CreateNew("Новый документ", $"Содержимое документа.\r\nСоздан: {DateTime.Now:G}");
+        var doc = mDocumentsFactory.Create<EditorTabViewModel>();
+        doc.Title = "Новый документ";
+        doc.Content = $"Содержимое документа.\r\nСоздан: {DateTime.Now:G}";
+        doc.IsModified = false;
 
         mDockWindowService.OpenDocument(doc);
         mDockWindowService.ActivateDocument(doc);
@@ -100,8 +99,9 @@ public sealed partial class MainViewModel : MainViewModelBase
 
         try
         {
-            EditorTabViewModel doc = mEditorFactory.CreateFromFile(path);
-
+            var doc = mDocumentsFactory.Create<EditorTabViewModel>();
+            doc.LoadFile(path);
+            
             mDockWindowService.OpenDocument(doc);
             mDockWindowService.ActivateDocument(doc);
 
@@ -121,28 +121,39 @@ public sealed partial class MainViewModel : MainViewModelBase
     private void ToggleOutput() => mToolboxService.Toggle<OutputToolboxViewModel>();
 
     /// <summary>
-    /// Открыть вкладку базового документа-браузера (Shell). url — необязательная
-    /// стартовая страница; из меню вызывается без параметра.
-    /// Документ создаётся через каталог (фабрика DI), как и при восстановлении
-    /// workspace — единый путь, никакого new в коде приложения.
+    /// Открыть вкладку браузера AdamPad (наследник базового
+    /// BaseBrowserViewModel — п. 6.7). url — необязательная стартовая
+    /// страница; из меню вызывается без параметра. Документ создаётся через
+    /// каталог (фабрика DI), как и при восстановлении workspace — единый
+    /// путь, никакого new в коде приложения. Политика target="_blank"
+    /// (новая вкладка) живёт в самом наследнике — подписка в его
+    /// конструкторе, поэтому MainViewModel больше не подписывается.
+    ///
+    /// Панель навигации при открытии НЕ скрывается: вкладка открывается со
+    /// стандартной панелью (пустой слот NavigationPanel). Раньше здесь стоял
+    /// принудительный doc.IsNavigationPanelVisible = false — вкладка всегда
+    /// открывалась без панели, и управление видимостью через панель
+    /// «Свойства» выглядело сломанным. Скрыть панель — осознанное действие:
+    /// флажок IsNavigationPanelVisible в панели «Свойства» или код
+    /// (docs/avalonpad-navigation-panel.md, §5).
     /// </summary>
     [RelayCommand]
     private void OpenBrowserTab(string? url)
     {
-        BrowserDocumentViewModel doc = mDocumentCatalog.Create<BrowserDocumentViewModel>();
+        BrowserViewModel doc = mDocumentsFactory.Create<BrowserViewModel>();
 
-        // Приложение настраивает базовый тип под себя: своя стартовая страница
+        // Приложение настраивает вкладку под себя: своя стартовая страница.
+        // Запрошенный адрес — и первый Url тоже: BeginNavigation ведёт на
+        // непустой Url, иначе вкладка ушла бы на стартовую базового типа
         if (!string.IsNullOrWhiteSpace(url))
-            doc.HomeUrl = url;
-
-        // и решает, что делать с ссылками target="_blank" — открываем новой вкладкой
-        doc.OpenInNewTabRequested += OnBrowserOpenInNewTab;
+        {
+            doc.StartUrl = url;
+            doc.CurrentUrl = url;
+        }
 
         mDockWindowService.OpenDocument(doc);
         mDockWindowService.ActivateDocument(doc);
 
-        mLogService.LogInformation($"Открыта вкладка браузера: {doc.HomeUrl}");
+        mLogService.LogInformation($"Открыта вкладка браузера: {doc.StartUrl}");
     }
-
-    private void OnBrowserOpenInNewTab(object? sender, string url) => OpenBrowserTab(url);
 }

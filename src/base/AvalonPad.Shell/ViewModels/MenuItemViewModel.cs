@@ -19,8 +19,7 @@ public sealed partial class MenuItemViewModel : ObservableObject
         Children = [];
     }
 
-    public MenuItemViewModel(string header, ICommand? command, string? inputGesture = null, object? commandParameter = null)
-        : this()
+    public MenuItemViewModel(string header, ICommand? command, string? inputGesture = null, object? commandParameter = null) : this()
     {
         Header = header;
         Command = command;
