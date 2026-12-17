@@ -4,8 +4,10 @@ using AvalonDock.Layout;
 using AvalonPad.Core.AvalonDock.Services;
 using Microsoft.Windows.Shell;
 using System.ComponentModel;
+using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Shapes;
 using System.Windows.Threading;
@@ -39,6 +41,10 @@ public interface IWindowLifecycleAware
 /// сохранённого layout — LayoutChanged с контрольным проходом по окнам
 /// приложения (этот путь события не поднимает). Отдельные окна панелей
 /// («Вид → Окно», DetachAnchorableToWindow) не трогаются.
+/// Кроме того, разворачивание окна ограничивается рабочей областью монитора,
+/// на котором окно находится (хук WM_GETMINMAXINFO): WPF разворачивает
+/// chrome-окно в «рабочая область + невидимая рамка», контент уходит за
+/// края монитора.
 /// </summary>
 public interface IWindowLifecycleService
 {
@@ -150,7 +156,15 @@ public sealed class WindowLifecycleService : IWindowLifecycleService
     /// - Title = заголовок активного содержимого: Window.Title AvalonDock не задаёт —
     ///   в панели задач кнопка была без подписи; подписка на PropertyChanged
     ///   содержимого держит заголовок актуальным (переименование вкладки,
-    ///   адрес страницы), отписка — в Closed окна;
+    ///   адрес страницы, переключение активной вкладки), отписка — в Closed окна;
+    /// - максимизация в пределах монитора: WM_GETMINMAXINFO-хук ставит максимум
+    ///   окна в рабочую область монитора, на котором окно находится. WPF
+    ///   разворачивает chrome-окно в «рабочая область + невидимая рамка»
+    ///   (Window.WmGetMinMaxInfo правит только track-размеры, не
+    ///   ptMaxSize/ptMaxPosition), клиентская область chrome-окна — весь
+    ///   оконный прямоугольник, поэтому контент развёрнутого окна уходит за
+    ///   края монитора; тема VS2013 задаёт GlassFrameThickness="0" — окна
+    ///   рисуются без рамки DWM, выступ виден;
     /// - кнопка «Свернуть» в header: в шаблоне темы VS2013 есть только
     ///   Maximize/Restore/Close — AllowMinimize разрешает сворачивание, но не рисует
     ///   кнопку. Кнопка SystemCommands.MinimizeWindowCommand вставляется перед
@@ -171,6 +185,7 @@ public sealed class WindowLifecycleService : IWindowLifecycleService
 
         UpdateWindowTitle(window);
         TrackContentTitle(window);
+        HookMaximizeBounds(window);
 
         if (window.IsLoaded)
             AddMinimizeButton(window);
@@ -193,25 +208,162 @@ public sealed class WindowLifecycleService : IWindowLifecycleService
         window.Title = active?.Title ?? string.Empty;
     }
 
-    /// <summary>Держит Title окна актуальным при переименовании содержимого.</summary>
+    /// <summary>
+    /// Держит Title окна актуальным: переименование содержимого (вкладки,
+    /// адрес страницы) и переключение активной вкладки — IsActive поднимается
+    /// содержимым, ставшим активным. LayoutRoot сбрасывает IsActive у прежней
+    /// активной вкладки до поднятия события у новой, поэтому в момент события
+    /// активная вкладка в окне уже одна.
+    /// </summary>
     private static void TrackContentTitle(LayoutFloatingWindowControl window)
     {
-        PropertyChangedEventHandler onTitleChanged = (_, e) =>
+        PropertyChangedEventHandler onContentChanged = (sender, e) =>
         {
             if (e.PropertyName == nameof(LayoutContent.Title))
+                UpdateWindowTitle(window);
+            else if (e.PropertyName == nameof(LayoutContent.IsActive)
+                     && sender is LayoutContent { IsActive: true })
                 UpdateWindowTitle(window);
         };
 
         var contents = GetLayoutContents(window).ToList();
         foreach (var content in contents)
-            content.PropertyChanged += onTitleChanged;
+            content.PropertyChanged += onContentChanged;
 
         window.Closed += (_, _) =>
         {
             foreach (var content in contents)
-                content.PropertyChanged -= onTitleChanged;
+                content.PropertyChanged -= onContentChanged;
         };
     }
+
+    // ------------------------------------------------------------------
+    // Максимизация в пределах монитора.
+    //
+    // WPF максимизирует окно с WindowChrome в прямоугольник «рабочая область
+    // монитора + невидимая рамка»: DefWindowProc добавляет к рабочей области
+    // толщину рамки со всех сторон, а Window.WmGetMinMaxInfo WPF меняет только
+    // ptMin/ptMaxTrackSize — не ptMaxSize/ptMaxPosition. Клиентская область
+    // chrome-окна — весь оконный прямоугольник, поэтому контент развёрнутого
+    // окна уходит за края монитора (тема VS2013 задаёт GlassFrameThickness="0",
+    // окна рисуются без рамки DWM — выступ виден). Хук WM_GETMINMAXINFO ставит
+    // максимум окна ровно в рабочую область монитора, на котором окно
+    // находится: координаты физические (DPI не важен), на любом из мониторов
+    // окно разворачивается ровно по монитору. Хуки HwndSource вызываются в
+    // порядке «последний добавленный — первым» (HwndWrapper.AddHook делает
+    // Insert(0)), поэтому наш хук выполняется до WindowFilterMessage WPF;
+    // WPF затем дописывает только track-размеры и возвращает handled=true —
+    // в Windows уходит структура с нашими ptMaxSize/ptMaxPosition.
+    // ------------------------------------------------------------------
+
+    private const int WM_GETMINMAXINFO = 0x0024;
+    private const uint MONITOR_DEFAULTTONEAREST = 2;
+
+    /// <summary>Подписать окно на перехват максимизации (WM_GETMINMAXINFO).</summary>
+    private static void HookMaximizeBounds(LayoutFloatingWindowControl window)
+    {
+        if (window.IsLoaded)
+            AttachMaximizeBoundsHook(window);
+        else
+            window.SourceInitialized += OnFloatingWindowSourceInitialized;
+
+        window.Closed += OnFloatingWindowClosed;
+    }
+
+    private static void OnFloatingWindowSourceInitialized(object? sender, EventArgs e)
+    {
+        if (sender is not Window window)
+            return;
+
+        window.SourceInitialized -= OnFloatingWindowSourceInitialized;
+        AttachMaximizeBoundsHook(window);
+    }
+
+    private static void AttachMaximizeBoundsHook(Window window)
+    {
+        if (PresentationSource.FromVisual(window) is HwndSource source && !source.IsDisposed)
+            source.AddHook(FilterFloatingWindowMessage);
+    }
+
+    private static void OnFloatingWindowClosed(object? sender, EventArgs e)
+    {
+        if (sender is not Window window)
+            return;
+
+        window.Closed -= OnFloatingWindowClosed;
+        window.SourceInitialized -= OnFloatingWindowSourceInitialized;
+
+        if (PresentationSource.FromVisual(window) is HwndSource source && !source.IsDisposed)
+            source.RemoveHook(FilterFloatingWindowMessage);
+    }
+
+    private static IntPtr FilterFloatingWindowMessage(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled)
+    {
+        if (msg == WM_GETMINMAXINFO)
+            SetMaximizedBoundsToWorkArea(hwnd, lParam);
+
+        return IntPtr.Zero;
+    }
+
+    /// <summary>Максимум окна — рабочая область монитора, на котором окно находится.</summary>
+    private static void SetMaximizedBoundsToWorkArea(IntPtr hwnd, IntPtr lParam)
+    {
+        IntPtr monitor = MonitorFromWindow(hwnd, MONITOR_DEFAULTTONEAREST);
+        if (monitor == IntPtr.Zero)
+            return;
+
+        var monitorInfo = new MONITORINFO { cbSize = Marshal.SizeOf<MONITORINFO>() };
+        if (!GetMonitorInfo(monitor, ref monitorInfo))
+            return;
+
+        var minMaxInfo = Marshal.PtrToStructure<MINMAXINFO>(lParam);
+        minMaxInfo.ptMaxPosition.X = monitorInfo.rcWork.Left;
+        minMaxInfo.ptMaxPosition.Y = monitorInfo.rcWork.Top;
+        minMaxInfo.ptMaxSize.X = monitorInfo.rcWork.Right - monitorInfo.rcWork.Left;
+        minMaxInfo.ptMaxSize.Y = monitorInfo.rcWork.Bottom - monitorInfo.rcWork.Top;
+        Marshal.StructureToPtr(minMaxInfo, lParam, false);
+    }
+
+    private struct POINT
+    {
+        public int X;
+        public int Y;
+    }
+
+    private struct RECT
+    {
+        public int Left;
+        public int Top;
+        public int Right;
+        public int Bottom;
+    }
+
+    private struct MONITORINFO
+    {
+        public int cbSize;
+        public RECT rcMonitor;
+        public RECT rcWork;
+        public uint dwFlags;
+    }
+
+    // Win32-структура читается/записывается через Marshal.PtrToStructure:
+    // поля ptReserved/ptMinTrackSize/ptMaxTrackSize кодом не заполняются — CS0649 подавлен
+#pragma warning disable CS0649
+    private struct MINMAXINFO
+    {
+        public POINT ptReserved;
+        public POINT ptMaxSize;
+        public POINT ptMaxPosition;
+        public POINT ptMinTrackSize;
+        public POINT ptMaxTrackSize;
+    }
+#pragma warning restore CS0649
+
+    [DllImport("user32.dll")]
+    private static extern IntPtr MonitorFromWindow(IntPtr hwnd, uint dwFlags);
+
+    [DllImport("user32.dll")]
+    private static extern bool GetMonitorInfo(IntPtr hMonitor, ref MONITORINFO lpmi);
 
     /// <summary>
     /// Содержимое floating-окна: RootPanel — панель(и) (ILayoutContainer),
