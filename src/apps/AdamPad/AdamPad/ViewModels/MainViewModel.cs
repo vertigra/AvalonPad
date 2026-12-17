@@ -5,6 +5,7 @@ using AvalonPad.Shell.ViewModels;
 using CommunityToolkit.Mvvm.Input;
 using CommunityToolkit.Mvvm.Messaging;
 using System;
+using System.Collections.ObjectModel;
 using System.Linq;
 
 namespace AdamPad.ViewModels;
@@ -17,7 +18,6 @@ namespace AdamPad.ViewModels;
 /// </summary>
 public sealed partial class MainViewModel : BaseMainViewModel
 {
-    //private readonly IEditorTabViewModelFactory mEditorFactory;
     private readonly IFileService mFileService;
     private readonly IDockWindowService mDockWindowService;
     private readonly IToolboxService mToolboxService;
@@ -47,22 +47,41 @@ public sealed partial class MainViewModel : BaseMainViewModel
         // Панели AdamPad (до восстановления workspace): «Свойства» — свой
         // наследник базовой панели Shell с предметными строками приложения
         RegisterTools(typeof(AdamPadPropertiesToolboxViewModel), typeof(OutputToolboxViewModel));
-
-        // Файл: пункты приложения, затем стандартные пункты Shell
-        FileMenuItems.Add(new MenuItemViewModel("Новый документ", NewDocumentCommand, "Ctrl+N"));
-        FileMenuItems.Add(new MenuItemViewModel("Открыть файл...", OpenFileCommand, "Ctrl+O"));
-
-        // Своё приложение-браузер AdamPad — наследник базового типа Shell
-        // (п. 6.7): пункт меню, регистрация в DI + каталоге, DataTemplate
-        FileMenuItems.Add(new MenuItemViewModel("Новая вкладка браузера", OpenBrowserTabCommand, "Ctrl+T"));
-        AppendStandardFileItems();
-
-        // Панели инструментов
-        ToolsMenuItems.Add(new MenuItemViewModel("Свойства", TogglePropertiesCommand));
-        ToolsMenuItems.Add(new MenuItemViewModel("Вывод", ToggleOutputCommand));
     }
 
     public override string AppTitle => "AdamPad";
+
+    protected override void AppendStandardFileItems(ObservableCollection<MenuItemViewModel> fileMenuItems)
+    {
+        // Файл: пункты приложения, затем стандартные пункты Shell
+        fileMenuItems.Add(new MenuItemViewModel("Новый документ", NewDocumentCommand, "Ctrl+N"));
+        fileMenuItems.Add(new MenuItemViewModel("Открыть файл...", OpenFileCommand, "Ctrl+O"));
+        fileMenuItems.Add(MenuItemViewModel.Separator());
+
+        // Своё приложение-браузер AdamPad — наследник базового типа Shell
+        // (п. 6.7): пункт меню, регистрация в DI + каталоге, DataTemplate
+        //FileMenuItems.Add(new MenuItemViewModel("Новая вкладка браузера", OpenBrowserTabCommand, "Ctrl+T"));
+
+        // Сохранить, закрыть, сепаратор, выход
+        base.AppendStandardFileItems(fileMenuItems);
+    }
+
+    protected override void AppendStandartToolsItems(ObservableCollection<MenuItemViewModel> toolsMenuItems)
+    {
+        // Панели инструментов
+        toolsMenuItems.Add(new MenuItemViewModel("Свойства", TogglePropertiesCommand));
+        toolsMenuItems.Add(new MenuItemViewModel("Вывод", ToggleOutputCommand));
+
+        base.AppendStandartToolsItems(toolsMenuItems);
+    }
+
+    protected override void AppendStandartHelpItems(ObservableCollection<MenuItemViewModel> helpMenuItems)
+    {
+        helpMenuItems.Add(new MenuItemViewModel("О программе", OpenHelpTabCommand, "Ctrl+T", "https://github.com/vertigra/AvalonPad/blob/master/README.md"));
+        
+        base.AppendStandartHelpItems(helpMenuItems);
+    }
+
 
     [RelayCommand]
     private void NewDocument()
@@ -138,10 +157,10 @@ public sealed partial class MainViewModel : BaseMainViewModel
     /// (docs/avalonpad-navigation-panel.md, §5).
     /// </summary>
     [RelayCommand]
-    private void OpenBrowserTab(string? url)
+    private void OpenHelpTab(string? url)
     {
         BrowserViewModel doc = mDocumentsFactory.Create<BrowserViewModel>();
-
+        doc.IsNavigationPanelVisible = false;
         // Приложение настраивает вкладку под себя: своя стартовая страница.
         // Запрошенный адрес — и первый Url тоже: BeginNavigation ведёт на
         // непустой Url, иначе вкладка ушла бы на стартовую базового типа

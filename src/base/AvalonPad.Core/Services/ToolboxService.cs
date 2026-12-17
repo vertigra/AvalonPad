@@ -12,7 +12,9 @@ public interface IToolboxService
     ObservableCollection<AvalonToolViewModel> Anchorables { get; }
     T Register<T>() where T : AvalonToolViewModel;
 
-    /// <summary>Необобщённая регистрация — вызывается из RegisterTools наследников BaseMainViewModel.</summary>
+    /// <summary>
+    /// Необобщённая регистрация — вызывается из RegisterTools наследников BaseMainViewModel.
+    /// </summary>
     AvalonToolViewModel Register(Type viewModelType);
     T? Get<T>() where T : AvalonToolViewModel;
     void Toggle<T>() where T : AvalonToolViewModel;

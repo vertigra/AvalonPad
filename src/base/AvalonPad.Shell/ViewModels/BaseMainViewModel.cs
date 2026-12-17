@@ -51,22 +51,84 @@ public abstract partial class BaseMainViewModel : ObservableObject, IWindowLifec
         mLogService = logService;
         mMessenger = messenger;
 
-        // Подменю «Темы» — стандартное для всех приложений, строится здесь.
-        // Галочка обновляется в ThemePropertyChanged при смене темы.
-        foreach (ThemeInfo theme in mThemeService.AvailableThemes)
-        {
-            ThemesMenuItems.Add(new MenuItemViewModel(theme.DisplayName, SetThemeCommand, commandParameter: theme.Name)
-            {
-                IsChecked = string.Equals(theme.Name, mThemeService.CurrentTheme?.Name, StringComparison.OrdinalIgnoreCase)
-            });
-        }
-
         mLogService.LogInformation("Приложение запущено.");
 
         // Подписки
         mDockWindowService.PropertyChanged += OnDocumentPropertyChanged;
         mThemeService.PropertyChanged += ThemePropertyChanged;
+
+        BuildAppMenuItems();
     }
+
+    protected virtual void BuildAppMenuItems()
+    {
+        AppendStandardFileItems(FileMenuItems);
+        AppendStandartThemesItems(ThemesMenuItems);
+        AppendStandartToolsItems(ToolsMenuItems);
+        AppendStandartHelpItems(HelpMenuItems);
+    }
+
+    #region Меню приложения
+
+    /// <summary>
+    /// Пункты меню «Файл»: приложение добавляет свои, затем вызывает AppendStandardFileItems.
+    /// </summary>
+    public ObservableCollection<MenuItemViewModel> FileMenuItems { get; } = [];
+
+    /// <summary>
+    /// Пункты меню «Панели инструментов» — приложение наполняет сам.
+    /// </summary>
+    public ObservableCollection<MenuItemViewModel> ToolsMenuItems { get; } = [];
+
+    /// <summary>
+    /// Пункты подменю «Темы» — собраны в конструкторе базы, владеет Shell.
+    /// </summary>
+    public ObservableCollection<MenuItemViewModel> ThemesMenuItems { get; } = [];
+
+    /// <summary>
+    /// Пункты подменю «Справка» 
+    /// </summary>
+    public ObservableCollection<MenuItemViewModel> HelpMenuItems { get; } = [];
+
+    /// <summary>
+    /// Добавить в «Файл» стандартные пункты Shell: Сохранить, Закрыть документ,
+    /// разделитель, Выход. Вызывать после добавления собственных пунктов приложения.
+    /// </summary>
+    protected virtual void AppendStandardFileItems(ObservableCollection<MenuItemViewModel> fileMenuItems)
+    {
+        fileMenuItems.Add(new MenuItemViewModel("Сохранить", SaveFileCommand, "Ctrl+S"));
+        fileMenuItems.Add(new MenuItemViewModel("Закрыть документ", CloseDocumentCommand, "Ctrl+W"));
+        fileMenuItems.Add(MenuItemViewModel.Separator());
+        fileMenuItems.Add(new MenuItemViewModel("Выход", ExitCommand));
+    }
+
+    /// <summary>
+    /// Подменю «Темы» — стандартное для всех приложений, строится здесь.
+    /// Галочка обновляется в ThemePropertyChanged при смене темы.
+    /// </summary>
+    protected virtual void AppendStandartThemesItems(ObservableCollection<MenuItemViewModel> themeMenuItems)
+    {
+        foreach (ThemeInfo theme in mThemeService.AvailableThemes)
+        {
+            themeMenuItems.Add(new MenuItemViewModel(theme.DisplayName, SetThemeCommand, commandParameter: theme.Name)
+            {
+                IsChecked = string.Equals(theme.Name, mThemeService.CurrentTheme?.Name, StringComparison.OrdinalIgnoreCase)
+            });
+        }
+    }
+
+    /// <summary>
+    /// Пункты меню «Панели инструментов». Приложение наполняет само. Пустой по умолчанию.
+    /// </summary>
+    protected virtual void AppendStandartToolsItems(ObservableCollection<MenuItemViewModel> toolsMenuItems){}
+
+    /// <summary>
+    /// Пункты подменю «Справка». Приложение наполняет само. Пустой по умолчанию.
+    /// </summary>
+    protected virtual void AppendStandartHelpItems(ObservableCollection<MenuItemViewModel> helpMenuItems) {}
+
+
+    #endregion
 
     // --- Что обязан определить приложение ---
 
@@ -81,15 +143,6 @@ public abstract partial class BaseMainViewModel : ObservableObject, IWindowLifec
     public AvalonDocumentViewModel? ActiveDocument => mDockWindowService.ActiveDocument;
     public ObservableCollection<AvalonToolViewModel> Anchorables => mToolboxService.Anchorables;
 
-    /// <summary>Пункты меню «Файл»: приложение добавляет свои, затем вызывает AppendStandardFileItems.</summary>
-    public ObservableCollection<MenuItemViewModel> FileMenuItems { get; } = [];
-
-    /// <summary>Пункты меню «Панели инструментов» — приложение наполняет сам.</summary>
-    public ObservableCollection<MenuItemViewModel> ToolsMenuItems { get; } = [];
-
-    /// <summary>Пункты подменю «Темы» — собраны в конструкторе базы, владеет Shell.</summary>
-    public ObservableCollection<MenuItemViewModel> ThemesMenuItems { get; } = [];
-
     // --- Помощники для наследников ---
 
     /// <summary>
@@ -100,18 +153,6 @@ public abstract partial class BaseMainViewModel : ObservableObject, IWindowLifec
     {
         foreach (Type viewModelType in viewModelTypes)
             mToolboxService.Register(viewModelType);
-    }
-
-    /// <summary>
-    /// Добавить в «Файл» стандартные пункты Shell: Сохранить, Закрыть документ,
-    /// разделитель, Выход. Вызывать после добавления собственных пунктов приложения.
-    /// </summary>
-    protected void AppendStandardFileItems()
-    {
-        FileMenuItems.Add(new MenuItemViewModel("Сохранить", SaveFileCommand, "Ctrl+S"));
-        FileMenuItems.Add(new MenuItemViewModel("Закрыть документ", CloseDocumentCommand, "Ctrl+W"));
-        FileMenuItems.Add(MenuItemViewModel.Separator());
-        FileMenuItems.Add(new MenuItemViewModel("Выход", ExitCommand));
     }
 
     // --- Жизненный цикл ---

@@ -13,7 +13,6 @@ namespace AvalonPad.Shell.ViewModels;
 public sealed partial class MenuItemViewModel : ObservableObject
 {
     public static MenuItemViewModel Separator() => new();
-
     private MenuItemViewModel()
     {
         Children = [];
@@ -34,7 +33,9 @@ public sealed partial class MenuItemViewModel : ObservableObject
     public bool IsSeparator => Header is null;
     public ObservableCollection<MenuItemViewModel> Children { get; }
 
-    /// <summary>Отметка галочкой (MenuItem.IsChecked). Меняет владелец пункта.</summary>
+    /// <summary>
+    /// Отметка галочкой (MenuItem.IsChecked). Меняет владелец пункта.
+    /// </summary>
     [ObservableProperty]
     public partial bool IsChecked { get; set; }
 }

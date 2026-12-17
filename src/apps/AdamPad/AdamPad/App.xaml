@@ -30,7 +30,7 @@
                  общий сервис Shell (BrowserNavigator, п. 6.8). Вернуть
                  стандартную панель — убрать слот NavigationPanel из вида: -->
             <DataTemplate DataType="{x:Type vm:BrowserViewModel}">
-                <views:AdamPadBrowserView />
+                <views:BrowserView />
             </DataTemplate>
 
             <DataTemplate DataType="{x:Type shellvm:PropertiesToolboxViewModel}">

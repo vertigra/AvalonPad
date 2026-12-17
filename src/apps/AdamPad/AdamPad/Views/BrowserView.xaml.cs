@@ -4,7 +4,7 @@ using System.Windows.Controls;
 namespace AdamPad.Views;
 
 /// <summary>
-/// Вкладка браузера AdamPad: базовый BrowserView Shell со своей панелью
+/// Вкладка браузера: базовый BrowserView Shell со своей панелью
 /// навигации в слоте NavigationPanel (docs/architecture.md, п. 6.7). Вид
 /// выбирается DataTemplate по типу VM (BrowserViewModel) в App.xaml; VM —
 /// наследник базовой, поэтому биндинги совпадают.
@@ -14,9 +14,9 @@ namespace AdamPad.Views;
 /// к контролу выполняет code-behind базового BrowserView в его Loaded —
 /// собственный code-behind AdamPad'у не нужен.
 /// </summary>
-public partial class AdamPadBrowserView : UserControl
+public partial class BrowserView : UserControl
 {
-    public AdamPadBrowserView()
+    public BrowserView()
     {
         InitializeComponent();
     }

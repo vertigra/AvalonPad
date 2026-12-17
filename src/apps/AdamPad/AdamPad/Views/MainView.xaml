@@ -32,6 +32,10 @@
                           ItemsSource="{Binding ThemesMenuItems}"
                           ItemContainerStyle="{StaticResource ShellMenuItemStyle}" />
             </MenuItem>
+            <MenuItem Header="_Справка"
+                      ItemsSource="{Binding HelpMenuItems}"
+                      ItemContainerStyle="{StaticResource ShellMenuItemStyle}">
+            </MenuItem>
         </Menu>
 
         <!-- Докинг-область оболочки: DockingManager, layout, темы -->

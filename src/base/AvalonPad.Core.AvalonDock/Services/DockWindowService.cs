@@ -86,4 +86,6 @@ public sealed partial class DockWindowService : ObservableObject, IDockWindowSer
         // Если согласился - AvalonDock сам закроет, но нужно удалить из коллекции
         Documents.Remove(doc);
     }
+
+
 }
