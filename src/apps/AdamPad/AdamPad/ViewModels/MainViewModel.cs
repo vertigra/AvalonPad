@@ -25,6 +25,9 @@ public sealed partial class MainViewModel : BaseMainViewModel
     private readonly IDialogService mDialogService;
     private readonly IDocumentsFactory mDocumentsFactory;
 
+    /// <summary>Страница «О программе»: README проекта.</summary>
+    private const string HelpUrl = "https://github.com/vertigra/AvalonPad/blob/master/README.md";
+
     public MainViewModel(
         IToolboxService toolboxService,
         IThemeService themeService,
@@ -56,32 +59,38 @@ public sealed partial class MainViewModel : BaseMainViewModel
         // Файл: пункты приложения, затем стандартные пункты Shell
         fileMenuItems.Add(new MenuItemViewModel("Новый документ", NewDocumentCommand, "Ctrl+N"));
         fileMenuItems.Add(new MenuItemViewModel("Открыть файл...", OpenFileCommand, "Ctrl+O"));
-        fileMenuItems.Add(MenuItemViewModel.Separator());
 
         // Своё приложение-браузер AdamPad — наследник базового типа Shell
-        // (п. 6.7): пункт меню, регистрация в DI + каталоге, DataTemplate
-        //FileMenuItems.Add(new MenuItemViewModel("Новая вкладка браузера", OpenBrowserTabCommand, "Ctrl+T"));
+        // (п. 6.7): пункт меню, регистрация в DI + каталоге, DataTemplate.
+        // Слот NavigationPanel заполнен (AdamPad.Views.BrowserView) — вкладка
+        // открывается с панелью приложения, сценарий B из
+        // docs/avalonpad-navigation-panel.md. Без пункта сценарию B негде
+        // показаться: других точек входа во вкладку браузера нет
+        fileMenuItems.Add(new MenuItemViewModel("Новая вкладка браузера", OpenBrowserTabCommand, "Ctrl+T"));
+        fileMenuItems.Add(MenuItemViewModel.Separator());
 
         // Сохранить, закрыть, сепаратор, выход
         base.AppendStandardFileItems(fileMenuItems);
     }
 
-    protected override void AppendStandartToolsItems(ObservableCollection<MenuItemViewModel> toolsMenuItems)
+    protected override void AppendStandardToolsItems(ObservableCollection<MenuItemViewModel> toolsMenuItems)
     {
         // Панели инструментов
         toolsMenuItems.Add(new MenuItemViewModel("Свойства", TogglePropertiesCommand));
         toolsMenuItems.Add(new MenuItemViewModel("Вывод", ToggleOutputCommand));
 
-        base.AppendStandartToolsItems(toolsMenuItems);
+        base.AppendStandardToolsItems(toolsMenuItems);
     }
 
-    protected override void AppendStandartHelpItems(ObservableCollection<MenuItemViewModel> helpMenuItems)
+    protected override void AppendStandardHelpItems(ObservableCollection<MenuItemViewModel> helpMenuItems)
     {
-        helpMenuItems.Add(new MenuItemViewModel("О программе", OpenHelpTabCommand, "Ctrl+T", "https://github.com/vertigra/AvalonPad/blob/master/README.md"));
-        
-        base.AppendStandartHelpItems(helpMenuItems);
-    }
+        // Справка: служебная вкладка браузера с README проекта (OpenHelpTab).
+        // Без жеста: Ctrl+T занят «Новой вкладкой браузера», а InputBindings
+        // в MainView всё равно не заведены (п. 4.4 code-review.md)
+        helpMenuItems.Add(new MenuItemViewModel("О программе", OpenHelpTabCommand, commandParameter: HelpUrl));
 
+        base.AppendStandardHelpItems(helpMenuItems);
+    }
 
     [RelayCommand]
     private void NewDocument()
@@ -148,19 +157,18 @@ public sealed partial class MainViewModel : BaseMainViewModel
     /// (новая вкладка) живёт в самом наследнике — подписка в его
     /// конструкторе, поэтому MainViewModel больше не подписывается.
     ///
-    /// Панель навигации при открытии НЕ скрывается: вкладка открывается со
-    /// стандартной панелью (пустой слот NavigationPanel). Раньше здесь стоял
-    /// принудительный doc.IsNavigationPanelVisible = false — вкладка всегда
-    /// открывалась без панели, и управление видимостью через панель
-    /// «Свойства» выглядело сломанным. Скрыть панель — осознанное действие:
-    /// флажок IsNavigationPanelVisible в панели «Свойства» или код
+    /// Панель навигации при открытии НЕ скрывается: вкладка открывается с
+    /// панелью приложения (слот NavigationPanel заполнен в
+    /// AdamPad.Views.BrowserView — сценарий B из
+    /// docs/avalonpad-navigation-panel.md). Скрыть панель — осознанное
+    /// действие: флажок IsNavigationPanelVisible в панели «Свойства» или код
     /// (docs/avalonpad-navigation-panel.md, §5).
     /// </summary>
     [RelayCommand]
-    private void OpenHelpTab(string? url)
+    private void OpenBrowserTab(string? url)
     {
         BrowserViewModel doc = mDocumentsFactory.Create<BrowserViewModel>();
-        doc.IsNavigationPanelVisible = false;
+
         // Приложение настраивает вкладку под себя: своя стартовая страница.
         // Запрошенный адрес — и первый Url тоже: BeginNavigation ведёт на
         // непустой Url, иначе вкладка ушла бы на стартовую базового типа
@@ -174,5 +182,32 @@ public sealed partial class MainViewModel : BaseMainViewModel
         mDockWindowService.ActivateDocument(doc);
 
         mLogService.LogInformation($"Открыта вкладка браузера: {doc.StartUrl}");
+    }
+
+    /// <summary>
+    /// Служебная вкладка «О программе»: браузер с README проекта, панель
+    /// навигации скрыта принудительно (doc.IsNavigationPanelVisible = false —
+    /// docs/avalonpad-navigation-panel.md, §5). Адрес передаётся параметром
+    /// команды из пункта меню «Справка» → «О программе».
+    /// </summary>
+    [RelayCommand]
+    private void OpenHelpTab(string? url)
+    {
+        BrowserViewModel doc = mDocumentsFactory.Create<BrowserViewModel>();
+        doc.IsNavigationPanelVisible = false;
+        doc.Title = "О программе";
+
+        // Запрошенный адрес — и первый Url тоже: BeginNavigation ведёт на
+        // непустой Url, иначе вкладка ушла бы на стартовую базового типа
+        if (!string.IsNullOrWhiteSpace(url))
+        {
+            doc.StartUrl = url;
+            doc.CurrentUrl = url;
+        }
+
+        mDockWindowService.OpenDocument(doc);
+        mDockWindowService.ActivateDocument(doc);
+
+        mLogService.LogInformation($"Открыта вкладка «О программе»: {doc.StartUrl}");
     }
 }

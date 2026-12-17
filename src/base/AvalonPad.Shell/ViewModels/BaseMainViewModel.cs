@@ -18,7 +18,7 @@ namespace AvalonPad.Shell.ViewModels;
 /// База главной ViewModel приложения: докинг, темы, стандартные команды оболочки,
 /// коллекции меню. У каждого приложения — свой наследник (MainViewModel в WinExe):
 /// он задаёт AppTitle, регистрирует свои панели (RegisterTools) и наполняет меню
-/// своими пунктами до вызова AppendStandardFileItems.
+/// своими пунктами в переопределениях Append* (см. BuildAppMenuItems).
 ///
 /// Наследование — и есть контракт «Shell ↔ приложение»: Shell не знает типы
 /// приложений в компиляции, приложение знает Shell и использует всё готовое.
@@ -60,12 +60,18 @@ public abstract partial class BaseMainViewModel : ObservableObject, IWindowLifec
         BuildAppMenuItems();
     }
 
+    /// <summary>
+    /// Собрать меню приложения. Вызывается из конструктора базы, поэтому
+    /// переопределения Append* исполняются ещё до тела конструктора наследника:
+    /// им доступны коллекции меню и команды [RelayCommand] (ленивые
+    /// свойства-геттеры), но не поля, назначаемые в конструкторе наследника.
+    /// </summary>
     protected virtual void BuildAppMenuItems()
     {
         AppendStandardFileItems(FileMenuItems);
-        AppendStandartThemesItems(ThemesMenuItems);
-        AppendStandartToolsItems(ToolsMenuItems);
-        AppendStandartHelpItems(HelpMenuItems);
+        AppendStandardThemesItems(ThemesMenuItems);
+        AppendStandardToolsItems(ToolsMenuItems);
+        AppendStandardHelpItems(HelpMenuItems);
     }
 
     #region Меню приложения
@@ -86,7 +92,7 @@ public abstract partial class BaseMainViewModel : ObservableObject, IWindowLifec
     public ObservableCollection<MenuItemViewModel> ThemesMenuItems { get; } = [];
 
     /// <summary>
-    /// Пункты подменю «Справка» 
+    /// Пункты подменю «Справка».
     /// </summary>
     public ObservableCollection<MenuItemViewModel> HelpMenuItems { get; } = [];
 
@@ -106,7 +112,7 @@ public abstract partial class BaseMainViewModel : ObservableObject, IWindowLifec
     /// Подменю «Темы» — стандартное для всех приложений, строится здесь.
     /// Галочка обновляется в ThemePropertyChanged при смене темы.
     /// </summary>
-    protected virtual void AppendStandartThemesItems(ObservableCollection<MenuItemViewModel> themeMenuItems)
+    protected virtual void AppendStandardThemesItems(ObservableCollection<MenuItemViewModel> themeMenuItems)
     {
         foreach (ThemeInfo theme in mThemeService.AvailableThemes)
         {
@@ -120,13 +126,16 @@ public abstract partial class BaseMainViewModel : ObservableObject, IWindowLifec
     /// <summary>
     /// Пункты меню «Панели инструментов». Приложение наполняет само. Пустой по умолчанию.
     /// </summary>
-    protected virtual void AppendStandartToolsItems(ObservableCollection<MenuItemViewModel> toolsMenuItems){}
+    protected virtual void AppendStandardToolsItems(ObservableCollection<MenuItemViewModel> toolsMenuItems)
+    {
+    }
 
     /// <summary>
     /// Пункты подменю «Справка». Приложение наполняет само. Пустой по умолчанию.
     /// </summary>
-    protected virtual void AppendStandartHelpItems(ObservableCollection<MenuItemViewModel> helpMenuItems) {}
-
+    protected virtual void AppendStandardHelpItems(ObservableCollection<MenuItemViewModel> helpMenuItems)
+    {
+    }
 
     #endregion
 

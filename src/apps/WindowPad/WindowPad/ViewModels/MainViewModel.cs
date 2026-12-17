@@ -7,6 +7,7 @@ using WindowPad.Factories;
 using CommunityToolkit.Mvvm.Input;
 using CommunityToolkit.Mvvm.Messaging;
 using System;
+using System.Collections.ObjectModel;
 using System.Linq;
 
 namespace WindowPad.ViewModels;
@@ -48,18 +49,30 @@ public sealed partial class MainViewModel : BaseMainViewModel
 
         // Панели WindowPad (до восстановления workspace)
         RegisterTools(typeof(PropertiesToolboxViewModel), typeof(OutputToolboxViewModel));
-
-        // Файл: пункты приложения, затем стандартные пункты Shell
-        FileMenuItems.Add(new MenuItemViewModel("Новый документ", NewDocumentCommand, "Ctrl+N"));
-        FileMenuItems.Add(new MenuItemViewModel("Открыть файл...", OpenFileCommand, "Ctrl+O"));
-        AppendStandardFileItems();
-
-        // Панели инструментов
-        ToolsMenuItems.Add(new MenuItemViewModel("Свойства", TogglePropertiesCommand));
-        ToolsMenuItems.Add(new MenuItemViewModel("Вывод", ToggleOutputCommand));
     }
 
     public override string AppTitle => "WindowPad";
+
+    protected override void AppendStandardFileItems(ObservableCollection<MenuItemViewModel> fileMenuItems)
+    {
+        // Файл: пункты приложения, затем стандартные пункты Shell. Меню
+        // собирается в конструкторе базы (BuildAppMenuItems): пункты приложения
+        // добавляются в переопределениях Append*, не в конструкторе — иначе
+        // стандартные пункты базы встают выше и дублируются при вызове base
+        fileMenuItems.Add(new MenuItemViewModel("Новый документ", NewDocumentCommand, "Ctrl+N"));
+        fileMenuItems.Add(new MenuItemViewModel("Открыть файл...", OpenFileCommand, "Ctrl+O"));
+
+        base.AppendStandardFileItems(fileMenuItems);
+    }
+
+    protected override void AppendStandardToolsItems(ObservableCollection<MenuItemViewModel> toolsMenuItems)
+    {
+        // Панели инструментов
+        toolsMenuItems.Add(new MenuItemViewModel("Свойства", TogglePropertiesCommand));
+        toolsMenuItems.Add(new MenuItemViewModel("Вывод", ToggleOutputCommand));
+
+        base.AppendStandardToolsItems(toolsMenuItems);
+    }
 
     [RelayCommand]
     private void NewDocument()

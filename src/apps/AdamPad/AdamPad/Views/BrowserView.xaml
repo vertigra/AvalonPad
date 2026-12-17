@@ -1,30 +1,16 @@
-<!-- Обёртка над базовым BrowserView (п. 6.7 docs/architecture.md): класс
-     сохранён для DataTemplate по типу BrowserViewModel (App.xaml) и как
-     точка расширения вида. Слот NavigationPanel пуст — Shell показывает
-     стандартную панель навигации (docs/avalonpad-navigation-panel.md,
-     сценарий A); дублировать её разметку здесь не нужно.
-     Пример дефолтной панели
-     -->
+<!-- Вкладка браузера AdamPad: обёртка над базовым BrowserView Shell
+     (п. 6.7 docs/architecture.md) со своей панелью навигации — слот
+     NavigationPanel заполнен, сценарий B из docs/avalonpad-navigation-panel.md.
+     Shell сам прячет стандартную панель (DataTrigger на NavigationPanel ==
+     {x:Null}) и сам скрывает строку целиком по IsNavigationPanelVisible —
+     Visibility контента не трогать. Дополнение против дефолта: индикатор
+     загрузки на IsLoading. -->
 
-<!--<UserControl x:Class="AdamPad.Views.AdamPadBrowserView"
-             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:shellviews="clr-namespace:AvalonPad.Shell.Views;assembly=AvalonPad.Shell">
-
-    <shellviews:BrowserView/>
-</UserControl> -->
-    
 <UserControl x:Class="AdamPad.Views.BrowserView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:shellviews="clr-namespace:AvalonPad.Shell.Views;assembly=AvalonPad.Shell">
 
-    <!-- Обёртка над базовым BrowserView (п. 6.7 docs/architecture.md) со своей
-         панелью навигации: слот NavigationPanel заполнен — сценарий B из
-         docs/avalonpad-navigation-panel.md. Shell сам прячет стандартную панель
-         (DataTrigger на NavigationPanel == {x:Null}) и сам скрывает строку
-         целиком по IsNavigationPanelVisible — Visibility контента не трогать.
-         Дополнение против дефолта: индикатор загрузки на IsLoading. -->
     <shellviews:BrowserView>
         <shellviews:BrowserView.NavigationPanel>
             <!-- DataContext здесь — VM вкладки (наследник BaseBrowserViewModel):
@@ -50,11 +36,6 @@
                                Visibility="{Binding IsLoading, Converter={StaticResource BoolToVis}}"
                                VerticalAlignment="Center" Margin="0,0,6,0"
                                ToolTip="Идёт загрузка" />
-
-                    <!--<Button DockPanel.Dock="Right"
-                            Command="{Binding OpenExternalCommand}"
-                            Content="↗" Width="28" Margin="6,0,0,0"
-                            ToolTip="Открыть во внешнем браузере" />-->
 
                     <TextBox Text="{Binding AddressText, UpdateSourceTrigger=PropertyChanged}"
                              VerticalContentAlignment="Center">

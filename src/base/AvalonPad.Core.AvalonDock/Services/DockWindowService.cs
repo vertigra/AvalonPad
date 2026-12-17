@@ -1,4 +1,4 @@
-﻿using AvalonDock.Core.Events;
+using AvalonDock.Core.Events;
 using AvalonPad.Core.AvalonDock.EventArguments;
 using AvalonPad.Core.AvalonDock.ViewModels;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -86,6 +86,4 @@ public sealed partial class DockWindowService : ObservableObject, IDockWindowSer
         // Если согласился - AvalonDock сам закроет, но нужно удалить из коллекции
         Documents.Remove(doc);
     }
-
-
 }
