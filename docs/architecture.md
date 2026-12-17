@@ -1,6 +1,6 @@
 # Архитектура: AvalonPad как база, AdamPad и WindowPad как приложения
 
-> Составлено: 26 ноября 2026. Обновлено: 17 декабря 2026 (меню приложений — виртуальные Append* с точкой сборки в конструкторе базы, п. 4; панель навигации AdamPad — своя разметка в слоте, обёртка переименована, пп. 6.7/6.11, дока — docs/avalonpad-navigation-panel.md; собственные MainView/MainViewModel
+> Составлено: 26 ноября 2026. Обновлено: 18 декабря 2026 (откреплённые окна DockingManager — кнопка в панели задач Windows, WindowLifecycleService, п. 9; меню приложений — виртуальные Append* с точкой сборки в конструкторе базы, п. 4; панель навигации AdamPad — своя разметка в слоте, обёртка переименована, пп. 6.7/6.11, дока — docs/avalonpad-navigation-panel.md; собственные MainView/MainViewModel
 > приложений, IAppModule удалён — шаг 6; базовый документ-браузер в Shell — шаг 6.1;
 > фабрика документов и панель «Свойства» для активного документа — шаг 6.4;
 > расширение панели «Свойства» наследником приложения — шаг 6.5;
@@ -438,7 +438,7 @@ AdamPadPropertiesToolView отводят место под контент при
 - Вид (`BrowserView`, `AdamPadBrowserView`) — один обработчик `Loaded`:
   `vm.Navigator is WebView2Navigator navigator` → `Attach(WebView)` +
   `InitializeAsync()`. При пересоздании вида AvalonDock мост остаётся при
-  VM, `Attach` получает новый контрол и перезапускает подписку на события;
+  VM, `Attach` нового контрола перезапускает подписку на события;
   VM при этом сохраняется.
 - До `Attach` контрол не привязан: команды `IBrowserNavigator` — безопасные
   no-op (guards в мосте), вкладка не падает; `HasNavigator` в CanExecute
@@ -766,6 +766,14 @@ AdamPadPropertiesToolView отводят место под контент при
   вычисляемые строки — пример `AdamPadPropertiesToolboxViewModel`
   (01.12, п. 6.5). Если панель окажется специфичной — переехать в WinExe
   конкретного приложения.
+- Откреплённые (floating) окна DockingManager видны в панели задач Windows:
+  AvalonDock v5 создаёт их с `ShowInTaskbar=false` (окно «принадлежит» главному
+  и живёт поверх него), кнопку возвращает `WindowLifecycleService` — событие
+  `LayoutFloatingWindowControlCreated` при перетаскивании (окно приходит до
+  `Show()`) и контрольный проход по `Application.Current.Windows` после
+  загрузки/замены layout (этот путь события не поднимает). Отдельные окна
+  панелей («Вид → Окно», `DetachAnchorableToWindow`) показывают кнопку в
+  taskbar сами — их поведение не трогается (18.12.2026).
 
 Открыто:
 - Название общей библиотеки: `AvalonPad.Shell` — рабочее; окончательное имя
@@ -807,5 +815,9 @@ WindowPad починена в `c09a541`); в «Справка» добавлен
 браузера» возвращена в «Файл»; панель навигации AdamPad — своя разметка
 в слоте (сценарий B), обёртка переименована `AdamPadBrowserView` →
 `AdamPad/Views/BrowserView` (пп. 6.7, 6.11).
+18.12.2026 — откреплённые (floating) окна DockingManager показываются в
+панели задач Windows: `WindowLifecycleService` включает `ShowInTaskbar` через
+`LayoutFloatingWindowControlCreated` (перетаскивание) и контрольный проход по
+окнам приложения после загрузки layout (п. 9; коммит `e8c01e3`).
 Изменения правил — только осознанные, с правкой этого документа в том же
 коммите.*
