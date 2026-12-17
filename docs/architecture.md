@@ -1,6 +1,6 @@
 # Архитектура: AvalonPad как база, AdamPad и WindowPad как приложения
 
-> Составлено: 26 ноября 2026. Обновлено: 18 декабря 2026 (откреплённые окна DockingManager — кнопка в панели задач Windows, WindowLifecycleService, п. 9; меню приложений — виртуальные Append* с точкой сборки в конструкторе базы, п. 4; панель навигации AdamPad — своя разметка в слоте, обёртка переименована, пп. 6.7/6.11, дока — docs/avalonpad-navigation-panel.md; собственные MainView/MainViewModel
+> Составлено: 26 ноября 2026. Обновлено: 18 декабря 2026 (откреплённые окна DockingManager — полноценные окна Windows: кнопка в панели задач, заголовок, «Свернуть», WindowLifecycleService, п. 9; меню приложений — виртуальные Append* с точкой сборки в конструкторе базы, п. 4; панель навигации AdamPad — своя разметка в слоте, обёртка переименована, пп. 6.7/6.11, дока — docs/avalonpad-navigation-panel.md; собственные MainView/MainViewModel
 > приложений, IAppModule удалён — шаг 6; базовый документ-браузер в Shell — шаг 6.1;
 > фабрика документов и панель «Свойства» для активного документа — шаг 6.4;
 > расширение панели «Свойства» наследником приложения — шаг 6.5;
@@ -766,12 +766,26 @@ AdamPadPropertiesToolView отводят место под контент при
   вычисляемые строки — пример `AdamPadPropertiesToolboxViewModel`
   (01.12, п. 6.5). Если панель окажется специфичной — переехать в WinExe
   конкретного приложения.
-- Откреплённые (floating) окна DockingManager видны в панели задач Windows:
-  AvalonDock v5 создаёт их с `ShowInTaskbar=false` (окно «принадлежит» главному
-  и живёт поверх него), кнопку возвращает `WindowLifecycleService` — событие
-  `LayoutFloatingWindowControlCreated` при перетаскивании (окно приходит до
-  `Show()`) и контрольный проход по `Application.Current.Windows` после
-  загрузки/замены layout (этот путь события не поднимает). Отдельные окна
+- Откреплённые (floating) окна DockingManager настроены как полноценные окна
+  Windows (`WindowLifecycleService`, `ConfigureFloatingWindow` — идемпотентна,
+  оба пути создания: событие `LayoutFloatingWindowControlCreated` при
+  перетаскивании — окно приходит до `Show()`, и контрольный проход по
+  `Application.Current.Windows` после загрузки/замены layout — этот путь
+  события не поднимает). AvalonDock v5 создаёт их «служебными»:
+  `ShowInTaskbar=false`, owned-«ребёнком» главного окна
+  (`OwnedByDockingManagerWindow=true`), `AllowMinimize=false`, с пустым
+  `Window.Title` (заголовок виден только внутри шаблона темы) и без кнопки
+  «Свернуть» — в шаблоне темы VS2013 только Maximize/Restore/Close.
+  Конфигурация: `ShowInTaskbar=true`; `OwnedByDockingManagerWindow=false` —
+  у owned-окна Windows держит кнопку панели задач на мониторе главного окна
+  (на двух мониторах кнопка не переезжает за откреплённым окном), без
+  ownership — следует за окном; `AllowMinimize=true` (иначе AvalonDock
+  возвращает свёрнутое окно в Normal); `Title` = заголовок активной вкладки
+  (обновляется при переименовании содержимого); кнопка «Свернуть»
+  (`SystemCommands.MinimizeWindowCommand`) вставляется в header шаблона перед
+  `PART_PinMaximize`. Побочные эффекты осознанные: главное окно сворачивается
+  независимо, откреплённое может уйти под него; выход
+  (`ShutdownMode="OnMainWindowClose"`) закрывает откреплённые. Отдельные окна
   панелей («Вид → Окно», `DetachAnchorableToWindow`) показывают кнопку в
   taskbar сами — их поведение не трогается (18.12.2026).
 
@@ -818,6 +832,10 @@ WindowPad починена в `c09a541`); в «Справка» добавлен
 18.12.2026 — откреплённые (floating) окна DockingManager показываются в
 панели задач Windows: `WindowLifecycleService` включает `ShowInTaskbar` через
 `LayoutFloatingWindowControlCreated` (перетаскивание) и контрольный проход по
-окнам приложения после загрузки layout (п. 9; коммит `e8c01e3`).
+окнам приложения после загрузки layout (п. 9; коммит `e8c01e3`); в тот же день,
+по итогам проверки на двух мониторах, окна настроены как полноценные окна
+Windows — снят ownership главного окна (кнопка панели задач следует за окном
+по мониторам), `Title` = заголовок активной вкладки, `AllowMinimize` и кнопка
+«Свернуть» в header шаблона темы (п. 9; коммит `c1bf420`).
 Изменения правил — только осознанные, с правкой этого документа в том же
 коммите.*
