@@ -146,7 +146,7 @@ public sealed class WindowLifecycleService : IWindowLifecycleService
     /// - OwnedByDockingManagerWindow = false — окно перестаёт быть owned-«ребёнком»
     ///   главного (LayoutFloatingWindowControl.OnLoaded → UpdateOwnership() снимает
     ///   Owner). У owned-окна Windows держит кнопку панели задач на мониторе
-    ///   главного окна: на двух мониторах кнопка не переезжает за откреплённым окном; без
+    ///   главного окна: на двух мониторах кнопка не переезжает за окном; без
     ///   ownership кнопка следует за окном. Побочные эффекты осознанные: главное
     ///   окно сворачивается независимо (раньше сворачивание скрывало откреплённые),
     ///   откреплённое может уйти под главное; выход по ShutdownMode
@@ -167,7 +167,7 @@ public sealed class WindowLifecycleService : IWindowLifecycleService
     ///   рисуются без рамки DWM, выступ виден;
     /// - кнопка «Свернуть» в header: в шаблоне темы VS2013 есть только
     ///   Maximize/Restore/Close — AllowMinimize разрешает сворачивание, но не рисует
-    ///   кнопку. Кнопка SystemCommands.MinimizeWindowCommand (Microsoft.Windows.Shell — CommandBinding зарегистрирован в LayoutFloatingWindowControl.OnInitialized) вставляется в header перед
+    ///   кнопку. Кнопка SystemCommands.MinimizeWindowCommand вставляется перед
     ///   PART_PinMaximize (колонка Auto, остальные сдвигаются вправо). Шаблон темы
     ///   не найден (например, после смены темы) — окно остаётся без кнопки,
     ///   сворачивание доступно через меню кнопки панели задач.
