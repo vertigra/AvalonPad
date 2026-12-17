@@ -1,6 +1,6 @@
 # Архитектура: AvalonPad как база, AdamPad и WindowPad как приложения
 
-> Составлено: 26 ноября 2026. Обновлено: 16 декабря 2026 (дока по кастомизации панели навигации — docs/avalonpad-navigation-panel.md; собственные MainView/MainViewModel
+> Составлено: 26 ноября 2026. Обновлено: 17 декабря 2026 (меню приложений — виртуальные Append* с точкой сборки в конструкторе базы, п. 4; панель навигации AdamPad — своя разметка в слоте, обёртка переименована, пп. 6.7/6.11, дока — docs/avalonpad-navigation-panel.md; собственные MainView/MainViewModel
 > приложений, IAppModule удалён — шаг 6; базовый документ-браузер в Shell — шаг 6.1;
 > фабрика документов и панель «Свойства» для активного документа — шаг 6.4;
 > расширение панели «Свойства» наследником приложения — шаг 6.5;
@@ -104,18 +104,27 @@ public abstract partial class BaseMainViewModel : ObservableObject, IWindowLifec
 
     public abstract string AppTitle { get; }          // задаёт приложение
     protected void RegisterTools(params Type[] vmTypes);   // панели приложения
-    protected void AppendStandardFileItems();          // Сохранить/Закрыть/---/Выход
+
+    protected virtual void BuildAppMenuItems();        // точка сборки меню — конструктор базы
+    protected virtual void AppendStandardFileItems(ObservableCollection<MenuItemViewModel>);   // Сохранить/Закрыть/---/Выход
+    protected virtual void AppendStandardThemesItems(ObservableCollection<MenuItemViewModel>); // подменю «Темы»
+    protected virtual void AppendStandardToolsItems(ObservableCollection<MenuItemViewModel>);  // пусто по умолчанию
+    protected virtual void AppendStandardHelpItems(ObservableCollection<MenuItemViewModel>);   // пусто по умолчанию
 
     // готовое: Documents, ActiveDocument, Anchorables,
-    // FileMenuItems / ToolsMenuItems / ThemesMenuItems,
+    // FileMenuItems / ToolsMenuItems / ThemesMenuItems / HelpMenuItems,
     // SaveFileCommand, CloseDocumentCommand, OpenSettingsCommand,
     // ExitCommand, SetThemeCommand, OnWindowLoaded/Closed → PersistenceService
 }
 ```
 
-- Наследник в WinExe задаёт `AppTitle`, регистрирует панели (`RegisterTools`),
-  наполняет `FileMenuItems`/`ToolsMenuItems` своими пунктами (разделитель —
-  `MenuItemViewModel.Separator()`), затем вызывает `AppendStandardFileItems()`.
+- Наследник в WinExe задаёт `AppTitle` и регистрирует панели (`RegisterTools`).
+  Меню собирается в конструкторе базы (`BuildAppMenuItems` → четыре `Append*`,
+  17.12.2026): приложение наполняет коллекции своими пунктами в
+  переопределениях `Append*` (разделитель — `MenuItemViewModel.Separator()`)
+  и вызывает base-метод с той же коллекцией. Ограничение вызова из
+  конструктора базы: переопределениям доступны коллекции меню и ленивые
+  команды `[RelayCommand]`, но не поля, назначаемые в конструкторе наследника.
 - Окно `Views/MainView.xaml`: своё меню (биндинг на коллекции VM,
   стиль `ShellMenuItemStyle` из `Themes/ShellStyles.xaml` Shell) + одна строка
   `<shellviews:DockingArea/>` — DockingManager, стартовый layout и темы живут
@@ -371,15 +380,20 @@ AdamPadPropertiesToolView отводят место под контент при
   ничего). Запрошенный адрес записывается и в `StartUrl`, и в `CurrentUrl`:
   `BeginNavigation` ведёт на непустой `CurrentUrl`, поэтому вкладка сразу идёт
   на запрошенную страницу, а не на стартовую базового типа.
-- `AdamPadBrowserView` — пустая обёртка над базовым BrowserView Shell
-  (пп. 6.7, 6.11): слот `NavigationPanel` не заполнен — видна стандартная
-  панель Shell, разметка панели приложением не дублируется (упрощено
-  16.12.2026, ушёл хардкод `#F0F0F0`). Класс сохранён для DataTemplate
-  по типу `BrowserViewModel` и как точка расширения — когда понадобится
-  своя панель, контент добавляется в эту же обёртку
-  (docs/avalonpad-navigation-panel.md, §3–4). Мост — общий сервис Shell;
-  привязку к контролу выполняет code-behind базового BrowserView в его
-  `Loaded` — собственный code-behind виду не нужен.
+- `AdamPad/Views/BrowserView` (до 17.12.2026 — `AdamPadBrowserView`) —
+  обёртка над базовым BrowserView Shell со своей панелью навигации:
+  слот `NavigationPanel` заполнен — сценарий B из
+  docs/avalonpad-navigation-panel.md (§4): разметка совпадает со
+  стандартной панелью, дополнение приложения — индикатор загрузки на
+  `IsLoading`; свой конвертер видимости объявлен в ресурсах панели
+  (внутренний `BoolToVis` Shell наружу не виден). Shell сам прячет
+  стандартную панель при заполненном слоте (DataTrigger на null
+  `NavigationPanel`), видимостью строки целиком управляет VM —
+  `IsNavigationPanelVisible` (п. 6.11); вернуть стандартную панель —
+  очистить слот (сценарий A). Хардкод `#F0F0F0` вернулся вместе со своей
+  разметкой — часть п. 4.3 code-review.md, до переработки тем. Мост —
+  общий сервис Shell; привязку к контролу выполняет code-behind базового
+  BrowserView в его `Loaded` — собственный code-behind виду не нужен.
 - DI/каталог: `AddTransient<BrowserViewModel>()` + фабрика
   в `DocumentsFactory` по `FullName` наследника. Регистрация базового типа
   в DI удалена: базовый тип абстрактный (п. 6.12) и напрямую не создаётся.
@@ -391,7 +405,12 @@ AdamPadPropertiesToolView отводят место под контент при
   в наследник), при заданном url выставляются `StartUrl` и `CurrentUrl`;
   вкладка из меню открывается с панелью навигации (принудительное скрытие
   убрано 16.12.2026, коммит `96de3d9`; видимость переключает флажок
-  в панели «Свойства», п. 6.11).
+  в панели «Свойства», п. 6.11). Рядом — `OpenHelpTab`: служебная вкладка
+  «О программе» (README проекта), панель скрыта принудительно
+  (`doc.IsNavigationPanelVisible = false` — осознанный приём из §5 доки
+  по панели); пункт «Справка → О программе» и возвращённый в «Файл»
+  пункт «Новая вкладка браузера» — 17.12.2026 (без пункта заполненному
+  слоту негде показаться).
 
 ### 6.8. Мост вида ↔ VM — transient-сервис DI (выполнено 02.12)
 
@@ -508,12 +527,13 @@ AdamPadPropertiesToolView отводят место под контент при
 
 Следствия и сопутствующие правки:
 
-- `AdamPadBrowserView` — обёртка `<shellviews:BrowserView/>`: при пустом
-  слоте видна стандартная панель Shell (с 16.12.2026 слот не заполняется —
-  дублирование разметки панели убрано); свой code-behind виду не нужен —
-  мост к контролу привязывает `Loaded` базового BrowserView. Своя панель
-  в слоте и механизм «свой UserControl + DataTemplate» (пп. 6.6–6.7)
-  остаются для случаев, когда стандартной панели недостаточно.
+- Обёртка вкладки браузера AdamPad (`AdamPad/Views/BrowserView`, до
+  17.12.2026 — `AdamPadBrowserView`): 16.12.2026 была пустой — стандартная
+  панель Shell (сценарий A), с 17.12.2026 слот заполнен своей разметкой —
+  сценарий B (пп. 6.7, docs/avalonpad-navigation-panel.md). Свой
+  code-behind виду не нужен — мост к контролу привязывает `Loaded`
+  базового BrowserView; обратный переход (пустой слот — сценарий A) —
+  очистить содержимое слота.
 - Инфраструктурные свойства браузера скрыты из панели «Свойства»:
   `[Browsable(false)]` на `StartUrl`, `CurrentUrl`, `AddressText`,
   `CanGoBack`, `CanGoForward`, `IsLoading` (вместо `[ReadOnly(true)]`) —
@@ -751,9 +771,9 @@ AdamPadPropertiesToolView отводят место под контент при
 - Название общей библиотеки: `AvalonPad.Shell` — рабочее; окончательное имя
   закрепить при создании проекта.
 - Механика команд меню: решена — `MenuItemViewModel` (Shell) в коллекциях
-  `FileMenuItems`/`ToolsMenuItems`/`ThemesMenuItems` базовой VM; разделитель —
-  `MenuItemViewModel.Separator()`; `MenuRegistration`/`ParentHeader` удалены
-  (шаг 6).
+  `FileMenuItems`/`ToolsMenuItems`/`ThemesMenuItems`/`HelpMenuItems` базовой VM
+  (HelpMenuItems — 17.12.2026); разделитель — `MenuItemViewModel.Separator()`;
+  `MenuRegistration`/`ParentHeader` удалены (шаг 6).
 
 ---
 
@@ -780,5 +800,12 @@ structured-логирование моста, удалён дубль `BaseDocum
 триггер-сеттере — устранены тормоза при перетаскивании окна и невозврат
 панели после скрытия; AdamPadBrowserView — пустая обёртка, дубль разметки
 панели убран).
+17.12.2026 — меню приложений пересобрано на виртуальные `Append*` с точкой
+сборки `BuildAppMenuItems` в конструкторе базы (п. 4; коммит `21ae99b`, сборка
+WindowPad починена в `c09a541`); в «Справка» добавлено «О программе»
+(`OpenHelpTab` — служебная вкладка со скрытой панелью); «Новая вкладка
+браузера» возвращена в «Файл»; панель навигации AdamPad — своя разметка
+в слоте (сценарий B), обёртка переименована `AdamPadBrowserView` →
+`AdamPad/Views/BrowserView` (пп. 6.7, 6.11).
 Изменения правил — только осознанные, с правкой этого документа в том же
 коммите.*
