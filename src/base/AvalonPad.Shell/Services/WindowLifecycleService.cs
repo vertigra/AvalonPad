@@ -146,7 +146,7 @@ public sealed class WindowLifecycleService : IWindowLifecycleService
     /// - OwnedByDockingManagerWindow = false — окно перестаёт быть owned-«ребёнком»
     ///   главного (LayoutFloatingWindowControl.OnLoaded → UpdateOwnership() снимает
     ///   Owner). У owned-окна Windows держит кнопку панели задач на мониторе
-    ///   главного окна: на двух мониторах кнопка не переезжает за окном; без
+    ///   главного окна: на двух мониторах кнопка не переезжает за откреплённым окном; без
     ///   ownership кнопка следует за окном. Побочные эффекты осознанные: главное
     ///   окно сворачивается независимо (раньше сворачивание скрывало откреплённые),
     ///   откреплённое может уйти под главное; выход по ShutdownMode
@@ -167,7 +167,7 @@ public sealed class WindowLifecycleService : IWindowLifecycleService
     ///   рисуются без рамки DWM, выступ виден;
     /// - кнопка «Свернуть» в header: в шаблоне темы VS2013 есть только
     ///   Maximize/Restore/Close — AllowMinimize разрешает сворачивание, но не рисует
-    ///   кнопку. Кнопка SystemCommands.MinimizeWindowCommand вставляется перед
+    ///   кнопку. Кнопка SystemCommands.MinimizeWindowCommand (Microsoft.Windows.Shell — CommandBinding зарегистрирован в LayoutFloatingWindowControl.OnInitialized) вставляется в header перед
     ///   PART_PinMaximize (колонка Auto, остальные сдвигаются вправо). Шаблон темы
     ///   не найден (например, после смены темы) — окно остаётся без кнопки,
     ///   сворачивание доступно через меню кнопки панели задач.
@@ -248,8 +248,19 @@ public sealed class WindowLifecycleService : IWindowLifecycleService
     // окна уходит за края монитора (тема VS2013 задаёт GlassFrameThickness="0",
     // окна рисуются без рамки DWM — выступ виден). Хук WM_GETMINMAXINFO ставит
     // максимум окна ровно в рабочую область монитора, на котором окно
-    // находится: координаты физические (DPI не важен), на любом из мониторов
-    // окно разворачивается ровно по монитору. Хуки HwndSource вызываются в
+    // находится; координаты физические (DPI не важен). Тонкость, ломавшая
+    // разворачивание на втором мониторе («окно становится прозрачным и его
+    // не видно», одинаково для панели инструментов и окна вкладки):
+    // ptMaxPosition — НЕ абсолютные экранные координаты. По документации
+    // MINMAXINFO ptMaxSize/ptMaxPosition описывают максимум «на основном
+    // мониторе», и window manager переносит точку на монитор максимизации:
+    // абсолютные координаты рабочей области удваивали смещение монитора —
+    // развёрнутое окно целиком уходило за экран. На основном мониторе
+    // (начало 0,0) абсолютные координаты и смещение совпадают, поэтому на
+    // первом мониторе разворачивание работало, а на втором ломалось.
+    // Правильное значение — смещение рабочей области от начала координат
+    // монитора максимизации (rcWork − rcMonitor), см. SetMaximizedBoundsToWorkArea.
+    // Хуки HwndSource вызываются в
     // порядке «последний добавленный — первым» (HwndWrapper.AddHook делает
     // Insert(0)), поэтому наш хук выполняется до WindowFilterMessage WPF;
     // WPF затем дописывает только track-размеры и возвращает handled=true —
@@ -317,8 +328,14 @@ public sealed class WindowLifecycleService : IWindowLifecycleService
             return;
 
         var minMaxInfo = Marshal.PtrToStructure<MINMAXINFO>(lParam);
-        minMaxInfo.ptMaxPosition.X = monitorInfo.rcWork.Left;
-        minMaxInfo.ptMaxPosition.Y = monitorInfo.rcWork.Top;
+        // ptMaxPosition — смещение рабочей области от начала координат монитора
+        // максимизации (rcWork − rcMonitor), НЕ абсолютные экранные координаты:
+        // по документации MINMAXINFO позиция описывается «на основном мониторе»
+        // и переносится window manager'ом на монитор максимизации — абсолютные
+        // координаты на мониторе с ненулевым началом удваивали смещение и
+        // уводили развёрнутое окно целиком за экран. Размер — рабочая область как есть.
+        minMaxInfo.ptMaxPosition.X = monitorInfo.rcWork.Left - monitorInfo.rcMonitor.Left;
+        minMaxInfo.ptMaxPosition.Y = monitorInfo.rcWork.Top - monitorInfo.rcMonitor.Top;
         minMaxInfo.ptMaxSize.X = monitorInfo.rcWork.Right - monitorInfo.rcWork.Left;
         minMaxInfo.ptMaxSize.Y = monitorInfo.rcWork.Bottom - monitorInfo.rcWork.Top;
         Marshal.StructureToPtr(minMaxInfo, lParam, false);
