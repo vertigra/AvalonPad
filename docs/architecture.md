@@ -438,7 +438,7 @@ AdamPadPropertiesToolView отводят место под контент при
 - Вид (`BrowserView`, `AdamPadBrowserView`) — один обработчик `Loaded`:
   `vm.Navigator is WebView2Navigator navigator` → `Attach(WebView)` +
   `InitializeAsync()`. При пересоздании вида AvalonDock мост остаётся при
-  VM, `Attach` нового контрола перезапускает подписку на события;
+  VM, `Attach` получает новый контрол и перезапускает подписку на события;
   VM при этом сохраняется.
 - До `Attach` контрол не привязан: команды `IBrowserNavigator` — безопасные
   no-op (guards в мосте), вкладка не падает; `HasNavigator` в CanExecute
