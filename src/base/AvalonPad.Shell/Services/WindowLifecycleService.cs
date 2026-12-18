@@ -153,10 +153,11 @@ public sealed class WindowLifecycleService : IWindowLifecycleService
     ///   "OnMainWindowClose" закрывает их вместе с приложением;
     /// - AllowMinimize = true — иначе AvalonDock возвращает свёрнутое окно в Normal
     ///   (LayoutFloatingWindowControl.UpdateMaximizedState);
-    /// - Title = заголовок активного содержимого: Window.Title AvalonDock не задаёт —
-    ///   в панели задач кнопка была без подписи; подписка на PropertyChanged
-    ///   содержимого держит заголовок актуальным (переименование вкладки,
-    ///   адрес страницы, переключение активной вкладки), отписка — в Closed окна;
+    /// - Title = заголовок активной/выбранной вкладки: Window.Title AvalonDock не
+    ///   задаёт — в панели задач кнопка была без подписи; динамическая подписка
+    ///   на содержимое (TrackContentTitle) держит заголовок актуальным —
+    ///   переименование вкладки, адрес страницы, переключение активной вкладки,
+    ///   вкладки, добавленные в окно после открепления; отписка — в Closed окна;
     /// - максимизация в пределах монитора: WM_GETMINMAXINFO-хук ставит максимум
     ///   окна в рабочую область монитора, на котором окно находится. WPF
     ///   разворачивает chrome-окно в «рабочая область + невидимая рамка»
@@ -200,41 +201,110 @@ public sealed class WindowLifecycleService : IWindowLifecycleService
         AddMinimizeButton(window);
     }
 
-    /// <summary>Заголовок окна — заголовок активного содержимого (вкладки).</summary>
+    /// <summary>
+    /// Заголовок окна — заголовок вкладки, видимой в самом окне: активной
+    /// (IsActive), а если глобально активна вкладка другого окна (например,
+    /// главного) — выбранной в панели этого окна (IsSelected), затем первая.
+    /// </summary>
     private static void UpdateWindowTitle(LayoutFloatingWindowControl window)
     {
         var contents = GetLayoutContents(window).ToList();
-        var active = contents.FirstOrDefault(c => c.IsActive) ?? contents.FirstOrDefault();
+        var active = contents.FirstOrDefault(c => c.IsActive)
+                  ?? contents.FirstOrDefault(c => c.IsSelected)
+                  ?? contents.FirstOrDefault();
         window.Title = active?.Title ?? string.Empty;
     }
 
     /// <summary>
     /// Держит Title окна актуальным: переименование содержимого (вкладки,
-    /// адрес страницы) и переключение активной вкладки — IsActive поднимается
-    /// содержимым, ставшим активным. LayoutRoot сбрасывает IsActive у прежней
-    /// активной вкладки до поднятия события у новой, поэтому в момент события
-    /// активная вкладка в окне уже одна.
+    /// адрес страницы) и переключение активной/выбранной вкладки — IsActive
+    /// поднимается содержимым, ставшим активным, IsSelected — выбранным.
+    /// Подписка — не снимок содержимого на момент настройки окна, а
+    /// динамическая: вкладка, перетащенная в окно после открепления, должна
+    /// отслеживаться наравне с исходными, иначе заголовок окна «прилипает»
+    /// к вкладке, с которой окно было откреплено (новая вкладка остаётся
+    /// неподписанной, её IsActive никто не видит, а прежняя вкладка в тот же
+    /// момент поднимает IsActive=false — тоже без смены заголовка).
+    /// Пересинхронизация состава подписок — по двум сигналам AvalonDock:
+    /// LayoutRoot.Updated поднимается Parent-сеттером любого элемента дерева
+    /// (LayoutElement.Parent → FireLayoutUpdated) при каждой перестройке
+    /// layout — в том числе при перетаскивании вкладки в окно или из него;
+    /// PropertyChanged "ActiveContent" на LayoutRoot поднимается в
+    /// InternalSetActiveContent при смене глобальной активной вкладки (там же
+    /// сбрасывается IsActive у прежней вкладки до подъема события у новой,
+    /// поэтому в момент события активная вкладка в окне уже одна).
+    /// Отписка (оба сигнала и все подписанные вкладки) — в Closed окна.
     /// </summary>
     private static void TrackContentTitle(LayoutFloatingWindowControl window)
     {
         PropertyChangedEventHandler onContentChanged = (sender, e) =>
         {
-            if (e.PropertyName == nameof(LayoutContent.Title))
-                UpdateWindowTitle(window);
-            else if (e.PropertyName == nameof(LayoutContent.IsActive)
-                     && sender is LayoutContent { IsActive: true })
+            if (e.PropertyName == nameof(LayoutContent.Title)
+                || (e.PropertyName == nameof(LayoutContent.IsActive)
+                    && sender is LayoutContent { IsActive: true })
+                || (e.PropertyName == nameof(LayoutContent.IsSelected)
+                    && sender is LayoutContent { IsSelected: true }))
                 UpdateWindowTitle(window);
         };
 
-        var contents = GetLayoutContents(window).ToList();
-        foreach (var content in contents)
-            content.PropertyChanged += onContentChanged;
+        var subscribedContents = new HashSet<LayoutContent>();
+        var layoutRoot = (window.Model as LayoutFloatingWindow)?.Root as LayoutRoot;
 
-        window.Closed += (_, _) =>
+        ResyncSubscriptions();
+        UpdateWindowTitle(window);
+
+        if (layoutRoot is not null)
         {
-            foreach (var content in contents)
+            layoutRoot.Updated += OnLayoutStructureChanged;
+            layoutRoot.PropertyChanged += OnLayoutActiveContentChanged;
+        }
+
+        window.Closed += OnFloatingWindowClosed;
+
+        void OnLayoutStructureChanged(object? sender, EventArgs e)
+            => ResyncSubscriptions();
+
+        void OnLayoutActiveContentChanged(object? sender, PropertyChangedEventArgs e)
+        {
+            if (e.PropertyName != nameof(LayoutRoot.ActiveContent))
+                return;
+
+            // Глобальная активная вкладка сменилась (клик по вкладке этого
+            // или другого окна, закрытие вкладки): состав окна мог измениться
+            // с прошлой синхронизации — пересинхронизируем подписки и
+            // перечитываем заголовок.
+            ResyncSubscriptions();
+            UpdateWindowTitle(window);
+        }
+
+        void ResyncSubscriptions()
+        {
+            var current = GetLayoutContents(window).ToList();
+
+            foreach (var content in subscribedContents.Where(c => !current.Contains(c)).ToList())
+            {
                 content.PropertyChanged -= onContentChanged;
-        };
+                subscribedContents.Remove(content);
+            }
+
+            foreach (var content in current)
+                if (subscribedContents.Add(content))
+                    content.PropertyChanged += onContentChanged;
+        }
+
+        void OnFloatingWindowClosed(object? sender, EventArgs e)
+        {
+            window.Closed -= OnFloatingWindowClosed;
+
+            if (layoutRoot is not null)
+            {
+                layoutRoot.Updated -= OnLayoutStructureChanged;
+                layoutRoot.PropertyChanged -= OnLayoutActiveContentChanged;
+            }
+
+            foreach (var content in subscribedContents)
+                content.PropertyChanged -= onContentChanged;
+        }
     }
 
     // ------------------------------------------------------------------
