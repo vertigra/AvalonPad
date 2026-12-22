@@ -391,7 +391,7 @@ public sealed class WindowLifecycleService : IWindowLifecycleService
         else
             window.SourceInitialized += OnFloatingWindowSourceInitialized;
 
-        window.Closed += OnFloatingWindowClosed;
+        window.Closed += OnFloatingWindowClosedForHook;
     }
 
     private static void OnFloatingWindowSourceInitialized(object? sender, EventArgs e)
@@ -409,12 +409,12 @@ public sealed class WindowLifecycleService : IWindowLifecycleService
             source.AddHook(FilterFloatingWindowMessage);
     }
 
-    private static void OnFloatingWindowClosed(object? sender, EventArgs e)
+    private static void OnFloatingWindowClosedForHook(object? sender, EventArgs e)
     {
         if (sender is not Window window)
             return;
 
-        window.Closed -= OnFloatingWindowClosed;
+        window.Closed -= OnFloatingWindowClosedForHook;
         window.SourceInitialized -= OnFloatingWindowSourceInitialized;
 
         if (PresentationSource.FromVisual(window) is HwndSource source && !source.IsDisposed)
