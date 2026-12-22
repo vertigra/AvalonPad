@@ -14,18 +14,33 @@ namespace AvalonPad.Core.Services.AvalonDock;
 /// </summary>
 public interface IThemeService : INotifyPropertyChanged
 {
-    /// <summary>Список доступных тем для биндинга в меню.</summary>
+    /// <summary>
+    /// Список доступных тем для биндинга в меню.
+    /// </summary>
     IReadOnlyList<ThemeInfo> AvailableThemes { get; }
 
-    /// <summary>Текущая тема (для отметки галочкой в меню).</summary>
+    /// <summary>
+    /// Текущая тема (для отметки галочкой в меню).
+    /// </summary>
     ThemeInfo? CurrentTheme { get; }
 
-    /// <summary>Применить тему по имени.</summary>
+    /// <summary>
+    /// Применить тему по имени.
+    /// </summary>
     void ApplyTheme(string name);
+
+    /// <summary>
+    /// Тема применена (ThemeFactoryService.ApplyTheme вернул не-null).
+    /// Подписчики (WindowLifecycleService) восстанавливают chrome
+    /// floating-окон: шаблон темы пересоздан, кнопка «Свернуть» потеряна.
+    /// </summary>
+    event EventHandler? ThemeChanged;
 }
 
 public sealed partial class ThemeService : ObservableObject, IThemeService
 {
+    public event EventHandler? ThemeChanged;
+
     private readonly IDockingManagerProvider mManagerProvider;
     private readonly ISettingsService mSettingsService;
     private readonly IThemeFactoryService mThemeFactory;
@@ -58,16 +73,23 @@ public sealed partial class ThemeService : ObservableObject, IThemeService
 
     public void ApplyTheme(string name)
     {
+        ThemeInfo? applied = null;
+
         try
         {
             if (mManagerProvider.Manager is DockingManager manager)
-                CurrentTheme = mThemeFactory.ApplyTheme(name, manager);
+                applied = mThemeFactory.ApplyTheme(name, manager);
         }
         catch(Exception ex)
         {
             mLogger.LogError("Ошибка при изменении темы", ex);
         }
-        
+
+        if (applied is not null)
+        {
+            CurrentTheme = applied;
+            ThemeChanged?.Invoke(this, EventArgs.Empty);
+        }
     }
 
     private void SaveSettings(ThemeInfo? theme)

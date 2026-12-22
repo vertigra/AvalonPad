@@ -43,8 +43,8 @@ public class ThemeFactoryService : IThemeFactoryService
             throw new ArgumentException("Selected theme unaviable");
 
         manager.Theme = factory();
+
         return AvailableThemes.FirstOrDefault(t => t.Name == name);
     }
-
 }
 

@@ -2,6 +2,7 @@ using AvalonDock;
 using AvalonDock.Controls;
 using AvalonDock.Layout;
 using AvalonPad.Core.AvalonDock.Services;
+using AvalonPad.Core.Services.AvalonDock;
 using Microsoft.Windows.Shell;
 using System.ComponentModel;
 using System.Runtime.InteropServices;
@@ -89,9 +90,26 @@ public sealed class WindowLifecycleService : IWindowLifecycleService
         DependencyProperty.RegisterAttached("IsConfigured", typeof(bool), typeof(WindowLifecycleService),
             new PropertyMetadata(false));
 
-    public WindowLifecycleService(IDockingManagerProvider managerProvider)
+    public WindowLifecycleService(IDockingManagerProvider managerProvider, IThemeService themeService)
     {
         mDockingManagerProvider = managerProvider;
+        themeService.ThemeChanged += OnThemeChanged;
+    }
+
+    private void OnThemeChanged(object? sender, EventArgs e)
+    {
+        if (Application.Current is null || Application.Current.Dispatcher.HasShutdownStarted)
+            return;
+
+        Application.Current.Dispatcher.BeginInvoke(new Action(() =>
+        {
+            if (Application.Current is null || Application.Current.Dispatcher.HasShutdownStarted)
+                return;
+
+            foreach (var window in Application.Current.Windows.Cast<Window>().ToList())
+                if (window is LayoutFloatingWindowControl floating && floating.IsLoaded)
+                    AddMinimizeButton(floating);
+        }), DispatcherPriority.ApplicationIdle);
     }
 
     public void Attach(Window window, DockingManager dockManager)
@@ -170,8 +188,7 @@ public sealed class WindowLifecycleService : IWindowLifecycleService
         {
             mLayoutPassScheduled = false;
 
-            if (Application.Current is null
-                || Application.Current.Dispatcher.HasShutdownStarted)
+            if (Application.Current is null || Application.Current.Dispatcher.HasShutdownStarted)
                 return;
 
             // Материализуем коллекцию: окно может закрыться во время прохода,
@@ -255,6 +272,7 @@ public sealed class WindowLifecycleService : IWindowLifecycleService
         var active = contents.FirstOrDefault(c => c.IsActive)
                   ?? contents.FirstOrDefault(c => c.IsSelected)
                   ?? contents.FirstOrDefault();
+
         window.Title = active?.Title ?? string.Empty;
     }
 
@@ -528,6 +546,13 @@ public sealed class WindowLifecycleService : IWindowLifecycleService
     }
 
     /// <summary>
+    /// Размер кнопки: локальное значение, если задано; иначе фактический
+    /// размер (шаблон мог задать через Style/Setter — Width вернёт NaN);
+    /// иначе fallback (9 — как у стандартной иконки темы).
+    /// </summary>
+    private static double ResolveButtonSize(double local, double actual, double fallback) => !double.IsNaN(local) ? local : actual > 0 ? actual : fallback;
+
+    /// <summary>
     /// Кнопка «Свернуть» в header floating-окна (тема VS2013 не содержит её
     /// в шаблоне): перед PART_PinMaximize добавляется колонка Auto с кнопкой
     /// SystemCommands.MinimizeWindowCommand (CommandBinding на MinimizeWindow
@@ -536,8 +561,7 @@ public sealed class WindowLifecycleService : IWindowLifecycleService
     private static void AddMinimizeButton(LayoutFloatingWindowControl window)
     {
         // Кнопка максимизации — точка привязки в шаблоне темы; её родитель — сетка заголовка
-        if (FindDescendant(window, "PART_PinMaximize") is not Button maximizeButton
-            || maximizeButton.Parent is not Grid headerGrid)
+        if (FindDescendant(window, "PART_PinMaximize") is not Button maximizeButton || maximizeButton.Parent is not Grid headerGrid)
             return;
 
         // Кнопка уже вставлена (шаблон не пересоздавался)
@@ -554,8 +578,10 @@ public sealed class WindowLifecycleService : IWindowLifecycleService
         var minimizeButton = new Button
         {
             Name = "PART_PinMinimize",
-            Width = maximizeButton.Width,
-            Height = maximizeButton.Height,
+
+            Width = ResolveButtonSize(maximizeButton.Width, maximizeButton.ActualWidth, 9),
+            Height = ResolveButtonSize(maximizeButton.Height, maximizeButton.ActualHeight, 9),
+
             Margin = maximizeButton.Margin,
             HorizontalAlignment = maximizeButton.HorizontalAlignment,
             VerticalAlignment = maximizeButton.VerticalAlignment,
