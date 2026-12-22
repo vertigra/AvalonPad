@@ -57,6 +57,31 @@ public sealed class WindowLifecycleService : IWindowLifecycleService
     private readonly IDockingManagerProvider mDockingManagerProvider;
 
     /// <summary>
+    /// Признак «проход по окнам уже запланирован» — coalescing для
+    /// OnLayoutChanged: при перетаскивании LayoutChanged поднимается часто,
+    /// и без флага каждый вызов ставил бы свой BeginInvoke (десятки проходов).
+    /// </summary>
+    private bool mLayoutPassScheduled;
+
+    /// <summary>
+    /// Признак «окно уже привязано» — защита от повторного Attach:
+    /// обработчики Loaded/Closed — локальные функции, снять их снаружи нельзя,
+    /// поэтому повторный вызов дублировал бы подписки на dockManager.
+    /// </summary>
+    private static readonly DependencyProperty IsAttachedProperty =
+        DependencyProperty.RegisterAttached("IsAttached", typeof(bool), typeof(WindowLifecycleService),
+            new PropertyMetadata(false));
+
+    /// <summary>
+    /// DockingManager, к которому привязано окно. Хранится в attached-свойстве,
+    /// чтобы OnClosed снял подписки именно с него, даже если
+    /// IDockingManagerProvider.Manager уже сброшен или перезаписан.
+    /// </summary>
+    private static readonly DependencyProperty DockingManagerProperty =
+        DependencyProperty.RegisterAttached("DockingManager", typeof(DockingManager), typeof(WindowLifecycleService),
+            new PropertyMetadata(null));
+
+    /// <summary>
     /// Признак «настроено» — защита от повторной настройки одного окна:
     /// конфигурация вызывается и из события создания, и из прохода после LayoutChanged.
     /// </summary>
@@ -71,6 +96,12 @@ public sealed class WindowLifecycleService : IWindowLifecycleService
 
     public void Attach(Window window, DockingManager dockManager)
     {
+        if ((bool)window.GetValue(IsAttachedProperty))
+            return;
+
+        window.SetValue(IsAttachedProperty, true);
+        window.SetValue(DockingManagerProperty, dockManager);
+
         window.Loaded += OnLoaded;
         window.Closed += OnClosed;
 
@@ -78,8 +109,6 @@ public sealed class WindowLifecycleService : IWindowLifecycleService
         // создания, см. комментарий интерфейса)
         dockManager.LayoutFloatingWindowControlCreated += OnFloatingWindowControlCreated;
         dockManager.LayoutChanged += OnLayoutChanged;
-
-        // --- Локальные обработчики — захватывают window и dockManager из замыкания ---
 
         void OnLoaded(object? sender, RoutedEventArgs e)
         {
@@ -97,13 +126,20 @@ public sealed class WindowLifecycleService : IWindowLifecycleService
 
         void OnClosed(object? sender, EventArgs e)
         {
-            dockManager.LayoutFloatingWindowControlCreated -= OnFloatingWindowControlCreated;
-            dockManager.LayoutChanged -= OnLayoutChanged;
+            // Снимаем подписки с того dockManager, с которым привязывались
+            // (не с mDockingManagerProvider.Manager — он мог быть сброшен/перезаписан)
+            if (window.GetValue(DockingManagerProperty) is DockingManager dm)
+            {
+                dm.LayoutFloatingWindowControlCreated -= OnFloatingWindowControlCreated;
+                dm.LayoutChanged -= OnLayoutChanged;
+            }
 
             if (window.DataContext is IWindowLifecycleAware aware)
                 aware.OnWindowClosed(window);
 
-            // Чистим ссылку, чтобы не держать DockingManager в памяти
+            // Чистим ссылки и сбрасываем флаг — окно может быть переоткрыто
+            window.ClearValue(DockingManagerProperty);
+            window.SetValue(IsAttachedProperty, false);
             mDockingManagerProvider.Manager = null;
         }
     }
@@ -125,15 +161,22 @@ public sealed class WindowLifecycleService : IWindowLifecycleService
     /// </summary>
     private void OnLayoutChanged(object? sender, EventArgs e)
     {
-        if (Application.Current is null)
+        if (mLayoutPassScheduled || Application.Current is null || Application.Current.Dispatcher.HasShutdownStarted)
             return;
+
+        mLayoutPassScheduled = true;
 
         Application.Current.Dispatcher.BeginInvoke(new Action(() =>
         {
-            if (Application.Current is null)
+            mLayoutPassScheduled = false;
+
+            if (Application.Current is null
+                || Application.Current.Dispatcher.HasShutdownStarted)
                 return;
 
-            foreach (Window window in Application.Current.Windows)
+            // Материализуем коллекцию: окно может закрыться во время прохода,
+            // итерация по живому WindowCollection бросит InvalidOperationException.
+            foreach (var window in Application.Current.Windows.Cast<Window>().ToList())
                 if (window is LayoutFloatingWindowControl floating)
                     ConfigureFloatingWindow(floating);
         }), DispatcherPriority.ApplicationIdle);
