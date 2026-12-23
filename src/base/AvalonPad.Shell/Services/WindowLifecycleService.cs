@@ -97,15 +97,29 @@ public sealed class WindowLifecycleService : IWindowLifecycleService
     /// видим всегда и показывает Title окна — в том числе после разделения
     /// окна на несколько панелей, когда штатная тема прячет текст шапки
     /// (Visibility=Model.IsSinglePane, Model.SinglePane=null).
-    /// Присваивается окну явно (см. ConfigureFloatingWindow): неявный поиск
-    /// стиля окна всегда находил бы словарь темы, уже слитый в
-    /// window.Resources (LayoutFloatingWindowControl.UpdateThemeResources),
-    /// раньше наших ресурсов.
+    ///
+    /// Lazy + try/catch: если XAML отсутствует или сломан, статический
+    /// конструктор не должен ронять тип (TypeInitializationException при
+    /// первом обращении к WindowLifecycleService). Возвращается пустой
+    /// словарь — ConfigureFloatingWindowChrome проверит ключ и оставит
+    /// окно со стилем темы (шапка split-окна будет скрыта, но приложение
+    /// не упадёт).
     /// </summary>
-    private static readonly ResourceDictionary FloatingWindowStyles = new()
+    private static readonly Lazy<ResourceDictionary> FloatingWindowStyles = new(() =>
     {
-        Source = new Uri("pack://application:,,,/AvalonPad.Shell;component/Themes/FloatingWindowStyle.xaml")
-    };
+        try
+        {
+            return new ResourceDictionary
+            {
+                Source = new Uri("pack://application:,,,/AvalonPad.Shell;component/Themes/FloatingWindowStyle.xaml")
+            };
+        }
+        catch (Exception ex)
+        {
+            System.Diagnostics.Debug.WriteLine($"[WindowLifecycle] FloatingWindowStyle.xaml не загружен: {ex}");
+            return new ResourceDictionary();
+        }
+    });
 
     public WindowLifecycleService(IDockingManagerProvider managerProvider, IThemeService themeService)
     {
@@ -125,7 +139,9 @@ public sealed class WindowLifecycleService : IWindowLifecycleService
 
             foreach (var window in Application.Current.Windows.Cast<Window>().ToList())
                 if (window is LayoutFloatingWindowControl floating && floating.IsLoaded)
-                    AddMinimizeButton(floating);
+                {
+                    ConfigureFloatingWindowChrome(floating);
+                }
         }), DispatcherPriority.ApplicationIdle);
     }
 
@@ -271,38 +287,68 @@ public sealed class WindowLifecycleService : IWindowLifecycleService
         window.OwnedByDockingManagerWindow = false;
         window.AllowMinimize = true;
 
-        // Шапка tool-окна всегда с заголовком (в т.ч. после разделения на панели);
-        // ApplyTemplate — чтобы AddMinimizeButton работал с новым шаблоном,
-        // если окно уже загружено (восстановление layout)
-        if (window is LayoutAnchorableFloatingWindowControl)
-        {
-            window.Style = (Style)FloatingWindowStyles["AvalonPadFloatingWindowStyle"];
-            window.ApplyTemplate();
-        }
-        else if (window is LayoutDocumentFloatingWindowControl)
-        {
-            // В штатном шаблоне темы контент шапки (HeaderContent) привязан
-            // к Model.SinglePane.SelectedContent — после разделения окна на
-            // несколько панелей он равен null и шапка пустеет. Перевешиваем
-            // контент на само окно; DocumentTitleTemplate (TextBlock
-            // {Binding Title}, задан в DockingArea.xaml) рисует Title окна.
-            if (window.IsLoaded || window.ApplyTemplate())
-                BindDocumentHeaderToTitle(window);
-            else
-                window.Loaded += OnDocumentFloatingWindowLoaded;
-        }
+        ConfigureFloatingWindowChrome(window);
 
         UpdateWindowTitle(window);
         TrackContentTitle(window);
         HookMaximizeBounds(window);
+    }
+
+    /// <summary>
+    /// Chrome-часть настройки откреплённого окна: Style/template (anchorables),
+    /// Content-binding шапки (documents), кнопка «Свернуть». Идемпотентна;
+    /// вызывается и при первичной настройке (ConfigureFloatingWindow), и при
+    /// смене темы (OnThemeChanged) — тема пересоздаёт ControlTemplate, и правки
+    /// (Style, Content-binding, кнопка) теряются.
+    ///
+    /// - Anchorables (LayoutAnchorableFloatingWindowControl): Style =
+    ///   AvalonPadFloatingWindowStyle из FloatingWindowStyle.xaml — копия
+    ///   шаблона темы VS2013, в котором заголовок шапки видим всегда и
+    ///   показывает Title окна (штатная тема прячет текст шапки при
+    ///   Visibility=Model.IsSinglePane, Model.SinglePane=null — после
+    ///   разделения окна на панели). ApplyTemplate — чтобы AddMinimizeButton
+    ///   ниже работал уже с новым шаблоном, если окно загружено.
+    /// - Documents (LayoutDocumentFloatingWindowControl): в штатном шаблоне
+    ///   темы контент шапки (HeaderContent) привязан к
+    ///   Model.SinglePane.SelectedContent — после разделения окна на панели
+    ///   он равен null, шапка пустеет. BindDocumentHeaderToTitle перевешивает
+    ///   контент на само окно; DocumentTitleTemplate (TextBlock {Binding Title},
+    ///   задан в DockingArea.xaml) рисует Title окна.
+    /// - Кнопка «Свернуть»: AddMinimizeButton (идемпотентна — проверяет
+    ///   PART_PinMinimize в headerGrid).
+    ///
+    /// Если style не найден в словаре (XAML отсутствует/сломан) — окно
+    /// остаётся со стилем темы, шапка split-окна будет скрыта; логируется
+    /// Debug.WriteLine.
+    /// </summary>
+    private static void ConfigureFloatingWindowChrome(LayoutFloatingWindowControl window)
+    {
+        if (window is LayoutAnchorableFloatingWindowControl)
+        {
+            if (FloatingWindowStyles.Value["AvalonPadFloatingWindowStyle"] is Style style)
+            {
+                window.Style = style;
+                window.ApplyTemplate();
+            }
+            else
+            {
+                System.Diagnostics.Debug.WriteLine(
+                    "[WindowLifecycle] AvalonPadFloatingWindowStyle не найден — шапка split-окна будет скрыта");
+            }
+        }
+        else if (window is LayoutDocumentFloatingWindowControl documentWindow)
+        {
+            if (window.IsLoaded || window.ApplyTemplate())
+                BindDocumentHeaderToTitle(documentWindow);
+            else
+                window.Loaded += OnDocumentFloatingWindowLoaded;
+        }
 
         if (window.IsLoaded)
             AddMinimizeButton(window);
         else
             window.Loaded += OnFloatingWindowLoaded;
     }
-
-
 
     private static void OnFloatingWindowLoaded(object sender, RoutedEventArgs e)
     {
@@ -335,18 +381,6 @@ public sealed class WindowLifecycleService : IWindowLifecycleService
 
         header.SetBinding(ContentPresenter.ContentProperty,
             new Binding { RelativeSource = new RelativeSource(RelativeSourceMode.TemplatedParent) });
-    }
-
-    private static void BindDocumentHeaderToTitle(LayoutFloatingWindowControl window)
-    {
-        if (FindDescendant(window, "HeaderContent") is not ContentPresenter header)
-            return;
-
-        header.SetBinding(ContentPresenter.ContentProperty,
-            new System.Windows.Data.Binding(nameof(Window.Title))
-            {
-                RelativeSource = new System.Windows.Data.RelativeSource(RelativeSourceMode.TemplatedParent)
-            });
     }
 
     /// <summary>
@@ -386,13 +420,13 @@ public sealed class WindowLifecycleService : IWindowLifecycleService
     /// </summary>
     private static void TrackContentTitle(LayoutFloatingWindowControl window)
     {
-        PropertyChangedEventHandler onContentChanged = (sender, e) =>
+        void onContentChanged(object? sender, PropertyChangedEventArgs e)
         {
             if (e.PropertyName == nameof(LayoutContent.Title)
                 || (e.PropertyName == nameof(LayoutContent.IsActive) && sender is LayoutContent { IsActive: true })
                 || (e.PropertyName == nameof(LayoutContent.IsSelected) && sender is LayoutContent { IsSelected: true }))
                 UpdateWindowTitle(window);
-        };
+        }
 
         var subscribedContents = new HashSet<LayoutContent>();
         var layoutRoot = (window.Model as LayoutFloatingWindow)?.Root as LayoutRoot;
@@ -408,7 +442,17 @@ public sealed class WindowLifecycleService : IWindowLifecycleService
 
         window.Closed += OnFloatingWindowClosed;
 
-        void OnLayoutStructureChanged(object? sender, EventArgs e) => ResyncSubscriptions();
+        void OnLayoutStructureChanged(object? sender, EventArgs e)
+        {
+            // Перестройка layout (перенос вкладки, разделение окна на области,
+            // докинг): состав подписок и актуальный заголовок. События
+            // IsActive/IsSelected=true при drop переноса могут не возникнуть
+            // (вкладка активируется уже при старте переноса —
+            // LayoutDocumentPaneControl.OnMouseLeftButtonDown), поэтому заголовок
+            // перечитывается явно.
+            ResyncSubscriptions();
+            UpdateWindowTitle(window);
+        }
 
         void OnLayoutActiveContentChanged(object? sender, PropertyChangedEventArgs e)
         {
