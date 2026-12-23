@@ -235,6 +235,10 @@ public sealed class WindowLifecycleService : IWindowLifecycleService
     ///   панелей штатная тема прячет текст шапки (Visibility=Model.IsSinglePane,
     ///   Model.SinglePane=null) и шапка пустеет. ApplyTemplate — чтобы
     ///   AddMinimizeButton ниже работал уже с новым шаблоном, если окно загружено;
+    /// - шапка окна документов: в штатном шаблоне темы её контент (HeaderContent)
+    ///   привязан к Model.SinglePane.SelectedContent — после разделения окна на
+    ///   несколько панелей он равен null и шапка пустеет; контент перевешивается
+    ///   на Title окна (см. BindDocumentHeaderToTitle);
     /// - Title = заголовок активной/выбранной вкладки: Window.Title AvalonDock не
     ///   задаёт — в панели задач кнопка была без подписи; динамическая подписка
     ///   на содержимое (TrackContentTitle) держит заголовок актуальным —
@@ -274,6 +278,18 @@ public sealed class WindowLifecycleService : IWindowLifecycleService
             window.Style = (Style)FloatingWindowStyles["AvalonPadFloatingWindowStyle"];
             window.ApplyTemplate();
         }
+        else if (window is LayoutDocumentFloatingWindowControl)
+        {
+            // В штатном шаблоне темы контент шапки (HeaderContent) привязан
+            // к Model.SinglePane.SelectedContent — после разделения окна на
+            // несколько панелей он равен null и шапка пустеет. Перевешиваем
+            // контент на Title окна; отрисует его DocumentTitleTemplate
+            // (TextBlock с заголовком, задан в DockingArea.xaml).
+            if (window.IsLoaded || window.ApplyTemplate())
+                BindDocumentHeaderToTitle(window);
+            else
+                window.Loaded += OnDocumentFloatingWindowLoaded;
+        }
 
         UpdateWindowTitle(window);
         TrackContentTitle(window);
@@ -290,6 +306,34 @@ public sealed class WindowLifecycleService : IWindowLifecycleService
         var window = (LayoutFloatingWindowControl)sender;
         window.Loaded -= OnFloatingWindowLoaded;
         AddMinimizeButton(window);
+    }
+
+    private static void OnDocumentFloatingWindowLoaded(object sender, RoutedEventArgs e)
+    {
+        var window = (LayoutDocumentFloatingWindowControl)sender;
+        window.Loaded -= OnDocumentFloatingWindowLoaded;
+        BindDocumentHeaderToTitle(window);
+    }
+
+    /// <summary>
+    /// Шапка окна документов показывает заголовок активной/выбранной вкладки:
+    /// ContentPresenter шапки (HeaderContent) в штатном шаблоне темы привязан
+    /// к Model.SinglePane.SelectedContent — после разделения окна на несколько
+    /// панелей SinglePane равен null, шапка пустеет. Контент перевешивается на
+    /// Title самого окна (его актуализирует TrackContentTitle); шаблон
+    /// (DocumentTitleTemplate из DockingArea.xaml — TextBlock {Binding Title})
+    /// получает окно как DataContext и рисует Title.
+    /// </summary>
+    private static void BindDocumentHeaderToTitle(LayoutDocumentFloatingWindowControl window)
+    {
+        if (FindDescendant(window, "HeaderContent") is not ContentPresenter header)
+            return;
+
+        header.SetBinding(ContentPresenter.ContentProperty,
+            new System.Windows.Data.Binding(nameof(Window.Title))
+            {
+                RelativeSource = new System.Windows.Data.RelativeSource(RelativeSourceMode.TemplatedParent)
+            });
     }
 
     /// <summary>
