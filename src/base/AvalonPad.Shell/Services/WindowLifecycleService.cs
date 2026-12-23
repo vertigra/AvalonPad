@@ -239,7 +239,7 @@ public sealed class WindowLifecycleService : IWindowLifecycleService
     /// - шапка окна документов: в штатном шаблоне темы её контент (HeaderContent)
     ///   привязан к Model.SinglePane.SelectedContent — после разделения окна на
     ///   несколько панелей он равен null и шапка пустеет; контент перевешивается
-    ///   на Title окна (см. BindDocumentHeaderToTitle);
+    ///   на само окно (см. BindDocumentHeaderToTitle);
     /// - Title = заголовок активной/выбранной вкладки: Window.Title AvalonDock не
     ///   задаёт — в панели задач кнопка была без подписи; динамическая подписка
     ///   на содержимое (TrackContentTitle) держит заголовок актуальным —
@@ -284,8 +284,8 @@ public sealed class WindowLifecycleService : IWindowLifecycleService
             // В штатном шаблоне темы контент шапки (HeaderContent) привязан
             // к Model.SinglePane.SelectedContent — после разделения окна на
             // несколько панелей он равен null и шапка пустеет. Перевешиваем
-            // контент на Title окна; отрисует его DocumentTitleTemplate
-            // (TextBlock с заголовком, задан в DockingArea.xaml).
+            // контент на само окно; DocumentTitleTemplate (TextBlock
+            // {Binding Title}, задан в DockingArea.xaml) рисует Title окна.
             if (window.IsLoaded || window.ApplyTemplate())
                 BindDocumentHeaderToTitle(window);
             else
@@ -323,9 +323,10 @@ public sealed class WindowLifecycleService : IWindowLifecycleService
     /// ContentPresenter шапки (HeaderContent) в штатном шаблоне темы привязан
     /// к Model.SinglePane.SelectedContent — после разделения окна на несколько
     /// панелей SinglePane равен null, шапка пустеет. Контент перевешивается на
-    /// Title самого окна (его актуализирует TrackContentTitle); шаблон
-    /// (DocumentTitleTemplate из DockingArea.xaml — TextBlock {Binding Title})
-    /// получает окно как DataContext и рисует Title.
+    /// само окно: шаблон DocumentTitleTemplate (DockingArea.xaml — TextBlock
+    /// {Binding Title}) берёт DataContext из Content, у окна Title есть (его
+    /// актуализирует TrackContentTitle). Биндинг на строку window.Title здесь
+    /// ломает шаблон — у строки нет свойства Title, шапка пустеет всегда.
     /// </summary>
     private static void BindDocumentHeaderToTitle(LayoutDocumentFloatingWindowControl window)
     {
@@ -333,10 +334,7 @@ public sealed class WindowLifecycleService : IWindowLifecycleService
             return;
 
         header.SetBinding(ContentPresenter.ContentProperty,
-            new System.Windows.Data.Binding(nameof(Window.Title))
-            {
-                RelativeSource = new System.Windows.Data.RelativeSource(RelativeSourceMode.TemplatedParent)
-            });
+            new Binding { RelativeSource = new RelativeSource(RelativeSourceMode.TemplatedParent) });
     }
 
     private static void BindDocumentHeaderToTitle(LayoutFloatingWindowControl window)
