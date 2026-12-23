@@ -43,6 +43,19 @@
                 AnchorablesSource="{Binding Anchorables}"
                 LayoutItemContainerStyleSelector="{StaticResource PanesStyleSelector}">
 
+        <!-- Шаблон заголовка: используется шапкой откреплённого окна (одна панель)
+             и шапками панелей после разделения. В шаблон приходит LayoutContent. -->
+        <avalonDock:DockingManager.DocumentTitleTemplate>
+            <DataTemplate>
+                <TextBlock Text="{Binding Title}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+            </DataTemplate>
+        </avalonDock:DockingManager.DocumentTitleTemplate>
+        <avalonDock:DockingManager.AnchorableTitleTemplate>
+            <DataTemplate>
+                <TextBlock Text="{Binding Title}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+            </DataTemplate>
+        </avalonDock:DockingManager.AnchorableTitleTemplate>
+
         <!-- Стратегия размещения новых панелей по сторонам -->
         <avalonDock:DockingManager.LayoutUpdateStrategy>
             <docking:LayoutUpdateStrategy />
