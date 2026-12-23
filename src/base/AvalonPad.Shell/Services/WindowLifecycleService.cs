@@ -243,7 +243,6 @@ public sealed class WindowLifecycleService : IWindowLifecycleService
         window.ShowInTaskbar = true;
         window.OwnedByDockingManagerWindow = false;
         window.AllowMinimize = true;
-        window.Title = "Test";
 
         UpdateWindowTitle(window);
         TrackContentTitle(window);
@@ -274,7 +273,7 @@ public sealed class WindowLifecycleService : IWindowLifecycleService
                   ?? contents.FirstOrDefault(c => c.IsSelected)
                   ?? contents.FirstOrDefault();
 
-        window.Title = active?.Title ?? "Test";
+        window.Title = active?.Title ?? string.Empty;
     }
 
     /// <summary>

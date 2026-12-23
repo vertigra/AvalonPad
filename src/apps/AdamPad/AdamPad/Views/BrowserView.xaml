@@ -11,8 +11,8 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:shellviews="clr-namespace:AvalonPad.Shell.Views;assembly=AvalonPad.Shell">
 
-    <shellviews:BrowserView>
-        <shellviews:BrowserView.NavigationPanel>
+    <shellviews:BaseBrowserView>
+        <shellviews:BaseBrowserView.NavigationPanel>
             <!-- DataContext здесь — VM вкладки (наследник BaseBrowserViewModel):
                  команды и свойства — те же, что у стандартной панели. -->
             <Border Background="#F0F0F0" Padding="4">
@@ -45,6 +45,6 @@
                     </TextBox>
                 </DockPanel>
             </Border>
-        </shellviews:BrowserView.NavigationPanel>
-    </shellviews:BrowserView>
+        </shellviews:BaseBrowserView.NavigationPanel>
+    </shellviews:BaseBrowserView>
 </UserControl>

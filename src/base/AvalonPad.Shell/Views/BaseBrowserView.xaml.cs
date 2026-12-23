@@ -14,19 +14,19 @@ namespace AvalonPad.Shell.Views;
 /// контента — см. docs/avalonpad-navigation-panel.md). Видимость слота
 /// целиком управляется VM вкладки — BaseBrowserViewModel.IsNavigationPanelVisible.
 ///
-/// Мост WebView2 ↔ VM — transient-сервис <see cref="AvalonPad.Shell.Services.BrowserNavigatorService"/>
+/// Мост WebView2 ↔ VM — transient-сервис <see cref="BrowserNavigatorService"/>
 /// (п. 6.8 в docs/architecture.md): контейнер выдаёт его вместе с VM,
 /// code-behind только привязывает мост к контролу и запускает инициализацию
 /// в Loaded. false от InitializeAsync — Runtime недоступен, вкладка остаётся
 /// пустой (см. п. 8 «Подводные камни» в docs/architecture.md).
 /// </summary>
-public partial class BrowserView : UserControl
+public partial class BaseBrowserView : UserControl
 {
     public static readonly DependencyProperty NavigationPanelProperty =
         DependencyProperty.Register(
             nameof(NavigationPanel),
             typeof(object),
-            typeof(BrowserView),
+            typeof(BaseBrowserView),
             new PropertyMetadata(null));
 
     public object? NavigationPanel
@@ -35,7 +35,7 @@ public partial class BrowserView : UserControl
         set => SetValue(NavigationPanelProperty, value);
     }
 
-    public BrowserView()
+    public BaseBrowserView()
     {
         InitializeComponent();
         Loaded += OnLoaded;
