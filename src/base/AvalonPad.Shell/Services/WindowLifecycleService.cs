@@ -385,13 +385,15 @@ public sealed class WindowLifecycleService : IWindowLifecycleService
 
     /// <summary>
     /// Заголовок окна — заголовок вкладки, видимой в самом окне: активной
-    /// (IsActive), а если глобально активна вкладка другого окна (например,
-    /// главного) — выбранной в панели этого окна (IsSelected), затем первая.
+    /// (IsActive), если глобально активна вкладка другого окна (например,
+    /// главного) — последней активной в этом окне (lastActive), затем
+    /// выбранной в панели (IsSelected), затем первой.
     /// </summary>
-    private static void UpdateWindowTitle(LayoutFloatingWindowControl window)
+    private static void UpdateWindowTitle(LayoutFloatingWindowControl window, LayoutContent? lastActive = null)
     {
         var contents = GetLayoutContents(window).ToList();
         var active = contents.FirstOrDefault(c => c.IsActive)
+                  ?? (lastActive is not null && contents.Contains(lastActive) ? lastActive : null)
                   ?? contents.FirstOrDefault(c => c.IsSelected)
                   ?? contents.FirstOrDefault();
 
@@ -400,39 +402,47 @@ public sealed class WindowLifecycleService : IWindowLifecycleService
 
     /// <summary>
     /// Держит Title окна актуальным: переименование содержимого (вкладки,
-    /// адрес страницы) и переключение активной/выбранной вкладки — IsActive
-    /// поднимается содержимым, ставшим активным, IsSelected — выбранным.
-    /// Подписка — не снимок содержимого на момент настройки окна, а
-    /// динамическая: вкладка, перетащенная в окно после открепления, должна
-    /// отслеживаться наравне с исходными, иначе заголовок окна «прилипает»
-    /// к вкладке, с которой окно было откреплено (новая вкладка остаётся
-    /// неподписанной, её IsActive никто не видит, а прежняя вкладка в тот же
-    /// момент поднимает IsActive=false — тоже без смены заголовка).
-    /// Пересинхронизация состава подписок — по двум сигналам AvalonDock:
-    /// LayoutRoot.Updated поднимается Parent-сеттером любого элемента дерева
-    /// (LayoutElement.Parent → FireLayoutUpdated) при каждой перестройке
-    /// layout — в том числе при перетаскивании вкладки в окно или из него;
-    /// PropertyChanged "ActiveContent" на LayoutRoot поднимается в
-    /// InternalSetActiveContent при смене глобальной активной вкладки (там же
-    /// сбрасывается IsActive у прежней вкладки до подъема события у новой,
-    /// поэтому в момент события активная вкладка в окне уже одна).
-    /// Отписка (оба сигнала и все подписанные вкладки) — в Closed окна.
+    /// адрес страницы), переключение активной/выбранной вкладки, перестройка
+    /// layout. Подписка динамическая — вкладка, перетащенная в окно после
+    /// открепления, отслеживается наравне с исходными.
+    ///
+    /// lastActive — последняя активная вкладка этого окна: когда глобальная
+    /// активная вкладка уходит в другое окно (главное), IsActive у всех
+    /// вкладок этого окна сбрасывается; без lastActive заголовок падал бы на
+    /// IsSelected первой панели (не та вкладка). lastActive обновляется при
+    /// IsActive=true у вкладки этого окна и при смене LayoutRoot.ActiveContent
+    /// на вкладку этого окна; сбрасывается в ResyncSubscriptions, если вкладка
+    /// закрыта.
     /// </summary>
     private static void TrackContentTitle(LayoutFloatingWindowControl window)
     {
+        LayoutContent? lastActive = null;
+
         void onContentChanged(object? sender, PropertyChangedEventArgs e)
         {
             if (e.PropertyName == nameof(LayoutContent.Title)
                 || (e.PropertyName == nameof(LayoutContent.IsActive) && sender is LayoutContent { IsActive: true })
                 || (e.PropertyName == nameof(LayoutContent.IsSelected) && sender is LayoutContent { IsSelected: true }))
-                UpdateWindowTitle(window);
+            {
+                if (e.PropertyName == nameof(LayoutContent.IsActive) && sender is LayoutContent { IsActive: true } active)
+                    lastActive = active;
+
+                UpdateWindowTitle(window, lastActive);
+            }
         }
 
         var subscribedContents = new HashSet<LayoutContent>();
         var layoutRoot = (window.Model as LayoutFloatingWindow)?.Root as LayoutRoot;
 
         ResyncSubscriptions();
-        UpdateWindowTitle(window);
+
+        // Начальный lastActive: активная/выбранная вкладка окна на момент настройки
+        // (окно могло быть восстановлено с активной вкладкой).
+        var initial = GetLayoutContents(window).ToList();
+        lastActive = initial.FirstOrDefault(c => c.IsActive)
+                  ?? initial.FirstOrDefault(c => c.IsSelected);
+
+        UpdateWindowTitle(window, lastActive);
 
         if (layoutRoot is not null)
         {
@@ -445,13 +455,11 @@ public sealed class WindowLifecycleService : IWindowLifecycleService
         void OnLayoutStructureChanged(object? sender, EventArgs e)
         {
             // Перестройка layout (перенос вкладки, разделение окна на области,
-            // докинг): состав подписок и актуальный заголовок. События
+            // докинг): состав подписок и актуальный заголовок — события
             // IsActive/IsSelected=true при drop переноса могут не возникнуть
-            // (вкладка активируется уже при старте переноса —
-            // LayoutDocumentPaneControl.OnMouseLeftButtonDown), поэтому заголовок
-            // перечитывается явно.
+            // (вкладка активируется уже при старте переноса).
             ResyncSubscriptions();
-            UpdateWindowTitle(window);
+            UpdateWindowTitle(window, lastActive);
         }
 
         void OnLayoutActiveContentChanged(object? sender, PropertyChangedEventArgs e)
@@ -459,12 +467,16 @@ public sealed class WindowLifecycleService : IWindowLifecycleService
             if (e.PropertyName != nameof(LayoutRoot.ActiveContent))
                 return;
 
-            // Глобальная активная вкладка сменилась (клик по вкладке этого
-            // или другого окна, закрытие вкладки): состав окна мог измениться
-            // с прошлой синхронизации — пересинхронизируем подписки и
-            // перечитываем заголовок.
+            // Глобальная активная вкладка сменилась (клик по вкладке этого или
+            // другого окна, закрытие вкладки): пересинхронизируем подписки;
+            // если активная вкладка — в этом окне, запоминаем её как lastActive,
+            // иначе оставляем прежнюю (заголовок не «прыгает» на чужую).
             ResyncSubscriptions();
-            UpdateWindowTitle(window);
+
+            if (layoutRoot?.ActiveContent is LayoutContent active && subscribedContents.Contains(active))
+                lastActive = active;
+
+            UpdateWindowTitle(window, lastActive);
         }
 
         void ResyncSubscriptions()
@@ -480,6 +492,9 @@ public sealed class WindowLifecycleService : IWindowLifecycleService
             foreach (var content in current)
                 if (subscribedContents.Add(content))
                     content.PropertyChanged += onContentChanged;
+
+            if (lastActive is not null && !current.Contains(lastActive))
+                lastActive = null;
         }
 
         void OnFloatingWindowClosed(object? sender, EventArgs e)
