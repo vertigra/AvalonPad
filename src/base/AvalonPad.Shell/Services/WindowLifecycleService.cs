@@ -90,6 +90,22 @@ public sealed class WindowLifecycleService : IWindowLifecycleService
         DependencyProperty.RegisterAttached("IsConfigured", typeof(bool), typeof(WindowLifecycleService),
             new PropertyMetadata(false));
 
+    /// <summary>
+    /// Словарь стилей откреплённых окон (Themes/FloatingWindowStyle.xaml):
+    /// копия ControlTemplate tool-окна темы VS2013, в котором заголовок шапки
+    /// видим всегда и показывает Title окна — в том числе после разделения
+    /// окна на несколько панелей, когда штатная тема прячет текст шапки
+    /// (Visibility=Model.IsSinglePane, Model.SinglePane=null).
+    /// Присваивается окну явно (см. ConfigureFloatingWindow): неявный поиск
+    /// стиля окна всегда находил бы словарь темы, уже слитый в
+    /// window.Resources (LayoutFloatingWindowControl.UpdateThemeResources),
+    /// раньше наших ресурсов.
+    /// </summary>
+    private static readonly ResourceDictionary FloatingWindowStyles = new()
+    {
+        Source = new Uri("pack://application:,,,/AvalonPad.Shell;component/Themes/FloatingWindowStyle.xaml")
+    };
+
     public WindowLifecycleService(IDockingManagerProvider managerProvider, IThemeService themeService)
     {
         mDockingManagerProvider = managerProvider;
@@ -213,6 +229,12 @@ public sealed class WindowLifecycleService : IWindowLifecycleService
     ///   "OnMainWindowClose" закрывает их вместе с приложением;
     /// - AllowMinimize = true — иначе AvalonDock возвращает свёрнутое окно в Normal
     ///   (LayoutFloatingWindowControl.UpdateMaximizedState);
+    /// - Style = AvalonPadFloatingWindowStyle (Themes/FloatingWindowStyle.xaml)
+    ///   для tool-окон — копия шаблона темы VS2013, в котором заголовок шапки
+    ///   видим всегда и показывает Title окна: после разделения окна на несколько
+    ///   панелей штатная тема прячет текст шапки (Visibility=Model.IsSinglePane,
+    ///   Model.SinglePane=null) и шапка пустеет. ApplyTemplate — чтобы
+    ///   AddMinimizeButton ниже работал уже с новым шаблоном, если окно загружено;
     /// - Title = заголовок активной/выбранной вкладки: Window.Title AvalonDock не
     ///   задаёт — в панели задач кнопка была без подписи; динамическая подписка
     ///   на содержимое (TrackContentTitle) держит заголовок актуальным —
@@ -243,6 +265,15 @@ public sealed class WindowLifecycleService : IWindowLifecycleService
         window.ShowInTaskbar = true;
         window.OwnedByDockingManagerWindow = false;
         window.AllowMinimize = true;
+
+        // Шапка tool-окна всегда с заголовком (в т.ч. после разделения на панели);
+        // ApplyTemplate — чтобы AddMinimizeButton работал с новым шаблоном,
+        // если окно уже загружено (восстановление layout)
+        if (window is LayoutAnchorableFloatingWindowControl)
+        {
+            window.Style = (Style)FloatingWindowStyles["AvalonPadFloatingWindowStyle"];
+            window.ApplyTemplate();
+        }
 
         UpdateWindowTitle(window);
         TrackContentTitle(window);
