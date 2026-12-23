@@ -8,6 +8,7 @@ using System.ComponentModel;
 using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Data;
 using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Shapes;
@@ -301,6 +302,8 @@ public sealed class WindowLifecycleService : IWindowLifecycleService
             window.Loaded += OnFloatingWindowLoaded;
     }
 
+
+
     private static void OnFloatingWindowLoaded(object sender, RoutedEventArgs e)
     {
         var window = (LayoutFloatingWindowControl)sender;
@@ -325,6 +328,18 @@ public sealed class WindowLifecycleService : IWindowLifecycleService
     /// получает окно как DataContext и рисует Title.
     /// </summary>
     private static void BindDocumentHeaderToTitle(LayoutDocumentFloatingWindowControl window)
+    {
+        if (FindDescendant(window, "HeaderContent") is not ContentPresenter header)
+            return;
+
+        header.SetBinding(ContentPresenter.ContentProperty,
+            new System.Windows.Data.Binding(nameof(Window.Title))
+            {
+                RelativeSource = new System.Windows.Data.RelativeSource(RelativeSourceMode.TemplatedParent)
+            });
+    }
+
+    private static void BindDocumentHeaderToTitle(LayoutFloatingWindowControl window)
     {
         if (FindDescendant(window, "HeaderContent") is not ContentPresenter header)
             return;
