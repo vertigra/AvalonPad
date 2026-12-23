@@ -12,7 +12,6 @@ namespace AvalonPad.Shell.Services;
 public sealed class PersistenceService : IPersistenceService
 {
     public event EventHandler? RestoreHappened;
-
     private readonly IDockingManagerProvider mDockingManager;
     private readonly ILayoutSerializerService mLayoutSerializer;
     private readonly IWorkspaceService mWorkspaceService;

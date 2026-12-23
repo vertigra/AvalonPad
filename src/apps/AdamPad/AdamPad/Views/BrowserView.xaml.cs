@@ -10,7 +10,7 @@ namespace AdamPad.Views;
 /// наследник базовой, поэтому биндинги совпадают.
 ///
 /// Мост WebView2 ↔ VM общий с Shell: контейнер выдаёт его вместе с VM
-/// (transient-сервис <see cref="BrowserNavigator"/>, п. 6.8). Привязку моста
+/// (transient-сервис <see cref="BrowserNavigatorService"/>, п. 6.8). Привязку моста
 /// к контролу выполняет code-behind базового BrowserView в его Loaded —
 /// собственный code-behind AdamPad'у не нужен.
 /// </summary>

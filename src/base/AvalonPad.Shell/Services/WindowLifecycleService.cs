@@ -243,6 +243,7 @@ public sealed class WindowLifecycleService : IWindowLifecycleService
         window.ShowInTaskbar = true;
         window.OwnedByDockingManagerWindow = false;
         window.AllowMinimize = true;
+        window.Title = "Test";
 
         UpdateWindowTitle(window);
         TrackContentTitle(window);
@@ -273,7 +274,7 @@ public sealed class WindowLifecycleService : IWindowLifecycleService
                   ?? contents.FirstOrDefault(c => c.IsSelected)
                   ?? contents.FirstOrDefault();
 
-        window.Title = active?.Title ?? string.Empty;
+        window.Title = active?.Title ?? "Test";
     }
 
     /// <summary>
@@ -301,10 +302,8 @@ public sealed class WindowLifecycleService : IWindowLifecycleService
         PropertyChangedEventHandler onContentChanged = (sender, e) =>
         {
             if (e.PropertyName == nameof(LayoutContent.Title)
-                || (e.PropertyName == nameof(LayoutContent.IsActive)
-                    && sender is LayoutContent { IsActive: true })
-                || (e.PropertyName == nameof(LayoutContent.IsSelected)
-                    && sender is LayoutContent { IsSelected: true }))
+                || (e.PropertyName == nameof(LayoutContent.IsActive) && sender is LayoutContent { IsActive: true })
+                || (e.PropertyName == nameof(LayoutContent.IsSelected) && sender is LayoutContent { IsSelected: true }))
                 UpdateWindowTitle(window);
         };
 
@@ -322,8 +321,7 @@ public sealed class WindowLifecycleService : IWindowLifecycleService
 
         window.Closed += OnFloatingWindowClosed;
 
-        void OnLayoutStructureChanged(object? sender, EventArgs e)
-            => ResyncSubscriptions();
+        void OnLayoutStructureChanged(object? sender, EventArgs e) => ResyncSubscriptions();
 
         void OnLayoutActiveContentChanged(object? sender, PropertyChangedEventArgs e)
         {
@@ -505,7 +503,8 @@ public sealed class WindowLifecycleService : IWindowLifecycleService
         public POINT ptMinTrackSize;
         public POINT ptMaxTrackSize;
     }
-#pragma warning restore CS0649
+
+    #pragma warning restore CS0649
 
     [DllImport("user32.dll")]
     private static extern IntPtr MonitorFromWindow(IntPtr hwnd, uint dwFlags);

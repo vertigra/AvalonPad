@@ -4,7 +4,6 @@ using Microsoft.Web.WebView2.Core;
 using Microsoft.Web.WebView2.Wpf;
 using System.IO;
 using System.Runtime.CompilerServices;
-using System.Windows.Controls;
 
 namespace AvalonPad.Shell.Services;
 
@@ -14,7 +13,7 @@ namespace AvalonPad.Shell.Services;
 /// сервис BrowserNavigator (п. 6.8 в docs/architecture.md), контейнер
 /// выдаёт его вместе с VM, вид привязывает мост к своему контролу.
 /// </summary>
-public interface IBrowserNavigator
+public interface IBrowserNavigatorService
 {
     /// <summary>
     /// Текущий адрес контрола (или null, если ещё не выполнялась навигация).
@@ -59,9 +58,9 @@ public interface IBrowserNavigator
 /// До Attach контрол не привязан: команды IBrowserNavigator — безопасные
 /// no-op, вкладка не падает.
 /// </summary>
-public sealed partial class BrowserNavigator : IBrowserNavigator
+public sealed partial class BrowserNavigatorService : IBrowserNavigatorService
 {
-    private readonly ILogger<BrowserNavigator> mLogger;
+    private readonly ILogger<BrowserNavigatorService> mLogger;
     private WebView2? mWebView;
     private BaseBrowserViewModel? mViewModel;
     private bool mEventsAttached;
@@ -78,7 +77,7 @@ public sealed partial class BrowserNavigator : IBrowserNavigator
     /// </summary>
     private static CoreWebView2Environment? mEnvironment;
 
-    public BrowserNavigator(ILogger<BrowserNavigator> logger)
+    public BrowserNavigatorService(ILogger<BrowserNavigatorService> logger)
     {
         mLogger = logger;
     }

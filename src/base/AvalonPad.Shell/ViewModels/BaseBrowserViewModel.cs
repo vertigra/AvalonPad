@@ -47,7 +47,7 @@ public abstract partial class BaseBrowserViewModel : AvalonDocumentViewModel, IP
     /// </summary>
     public event EventHandler<string>? OpenInNewTabRequested;
 
-    protected BaseBrowserViewModel(IBrowserNavigator navigator)
+    protected BaseBrowserViewModel(IBrowserNavigatorService navigator)
     {
         Title = "Новая вкладка";
         ToolTip = DefaultStartUrl;
@@ -67,7 +67,7 @@ public abstract partial class BaseBrowserViewModel : AvalonDocumentViewModel, IP
     /// Loaded. До привязки контрола команды навигации безопасно ничего
     /// не делают (no-op в мосте).
     /// </summary>
-    public IBrowserNavigator Navigator { get; }
+    public IBrowserNavigatorService Navigator { get; }
 
     /// <summary>
     /// Стартовая страница этой вкладки. Приложение может задать свою

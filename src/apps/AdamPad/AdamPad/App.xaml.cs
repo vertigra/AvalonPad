@@ -134,7 +134,7 @@ public partial class App : Application
                 // --- Документы: каждый раз новый экземпляр (transient) ---
                 // Мост WebView2 ↔ VM вкладки браузера — тоже transient: контейнер
                 // выдаёт его вместе с VM (п. 6.8), вид привязывает мост к контролу
-                services.AddTransient<IBrowserNavigator, BrowserNavigator>();
+                services.AddTransient<IBrowserNavigatorService, BrowserNavigatorService>();
                 services.AddTransient<EditorTabViewModel>();
 
                 // Вкладка браузера AdamPad — наследник базового (п. 6.7): новые

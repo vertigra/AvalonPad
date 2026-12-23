@@ -30,7 +30,7 @@ public sealed class BrowserViewModel : BaseBrowserViewModel
     private readonly IDocumentsFactory mDocumentCatalog;
     private readonly ILogService<BrowserViewModel> mLogService;
 
-    public BrowserViewModel(IBrowserNavigator navigator, IDockWindowService dockWindowService, IDocumentsFactory documentCatalog, ILogService<BrowserViewModel> logService) : base(navigator)
+    public BrowserViewModel(IBrowserNavigatorService navigator, IDockWindowService dockWindowService, IDocumentsFactory documentCatalog, ILogService<BrowserViewModel> logService) : base(navigator)
     {
         mDockWindowService = dockWindowService;
         mDocumentCatalog = documentCatalog;

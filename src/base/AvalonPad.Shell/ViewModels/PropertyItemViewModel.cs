@@ -220,9 +220,7 @@ public sealed partial class PropertyItemViewModel : ObservableObject
         try
         {
             Type target = Nullable.GetUnderlyingType(mProperty.PropertyType) ?? mProperty.PropertyType;
-            object? converted = target == typeof(string)
-                ? raw
-                : Convert.ChangeType(raw, target, CultureInfo.CurrentCulture);
+            object? converted = target == typeof(string) ? raw : Convert.ChangeType(raw, target, CultureInfo.CurrentCulture);
 
             mProperty.SetValue(mOwner, converted);
             Refresh();
