@@ -2,11 +2,10 @@ using AvalonDock.Core;
 using AvalonDock.Core.Events;
 using AvalonDock.Layout;
 using AvalonPad.Core.AvalonDock.EventArguments;
-using Microsoft.Extensions.Logging;
 
 namespace AvalonPad.Core.AvalonDock.Services;
 
-public interface IDockEventBinder
+public interface IDockEventBinder : IDisposable
 {
     event EventHandler<ActiveContentChangedEventArgs>? ActiveContentChanged;
     event EventHandler<DocumentCancelEventArgs>? DocumentClosing;
@@ -15,6 +14,15 @@ public interface IDockEventBinder
     event EventHandler? LayoutChanged;
 }
 
+/// <summary>
+/// Реле-сервис: переводит события AvalonDock (<see cref="IDockingManager"/>)
+/// в обычные .NET-события. Подписывается на менеджер через
+/// <see cref="IDockingManagerProvider.ManagerChanged"/> (менеджер появляется
+/// в WindowLifecycleService.OnLoaded) и на <see cref="LayoutRoot.Updated"/>
+/// (структурные изменения — перемещение, показ/скрытие, dock/undock, смена
+/// ширины; manager.LayoutChanged срабатывает только при полной замене layout).
+/// Двухфазная подписка: manager.LayoutChanged → переподписка на Layout.Updated.
+/// </summary>
 public sealed class DockEventBinder : IDockEventBinder
 {
     public event EventHandler<ActiveContentChangedEventArgs>? ActiveContentChanged;
@@ -29,8 +37,15 @@ public sealed class DockEventBinder : IDockEventBinder
 
     public DockEventBinder(IDockingManagerProvider provider)
     {
+        ArgumentNullException.ThrowIfNull(provider);
+
         mProvider = provider;
         mProvider.ManagerChanged += OnManagerChanged;
+
+        // Manager мог быть установлен до создания биндера (порядок резолва DI):
+        // ManagerChanged тогда уже не выстрелит — подписываемся сразу.
+        if (mProvider.Manager is not null)
+            TrySubscribe(mProvider.Manager);
     }
 
     private void OnManagerChanged(object? sender, EventArgs e)
@@ -99,19 +114,27 @@ public sealed class DockEventBinder : IDockEventBinder
         mDockingManager = null;
     }
 
-    private void OnActiveContentChanged(object? sender, EventArgs e)
+    public void Dispose()
     {
-        ActiveContentChanged?.Invoke(sender, new ActiveContentChangedEventArgs
-        {
-            NewContent = mDockingManager?.ActiveContent
-        });
+        mProvider.ManagerChanged -= OnManagerChanged;
+        Unsubscribe();
     }
 
+    private void OnActiveContentChanged(object? sender, EventArgs e)
+    {
+        var newContent = (sender as IDockingManager ?? mDockingManager)?.ActiveContent;
+        ActiveContentChanged?.Invoke(sender, new ActiveContentChangedEventArgs { NewContent = newContent });
+    }
+
+    /// <summary>
+    /// e пробрасывается напрямую: подписчик может выставить e.Cancel = true.
+    /// Если подписчиков станет несколько — второй должен уважать уже выставленный Cancel.
+    /// </summary>
     private void OnDocumentClosing(object? sender, DocumentCancelEventArgs e) => DocumentClosing?.Invoke(sender, e);
 
     private void OnAnchorableHidden(object? sender, AnchorableEventArgs e) => AnchorableHidden?.Invoke(sender, e);
 
     private void OnAnchorableClosed(object? sender, AnchorableEventArgs e) => AnchorableClosed?.Invoke(sender, e);
 
-    private void OnLayoutUpdated(object? sender, EventArgs e) => LayoutChanged?.Invoke(sender, e);
+    private void OnLayoutUpdated(object? sender, EventArgs e) => LayoutChanged?.Invoke(mDockingManager, e);
 }
