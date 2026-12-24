@@ -105,7 +105,7 @@ public partial class App : Application
                 services.AddSingleton<IMessenger, WeakReferenceMessenger>();
                 
                 // Holder для DockingManager
-                services.AddSingleton<IDockingManagerProvider, DockingManagerProvider>();
+                services.AddSingleton<IDockingManagerService, DockingManagerService>();
 
                 // Подписка на события DockingManager 
                 services.AddSingleton<IDockEventBinder, DockEventBinder>();

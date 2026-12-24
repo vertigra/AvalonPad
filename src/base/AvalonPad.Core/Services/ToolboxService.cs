@@ -26,11 +26,11 @@ public interface IToolboxService
 public sealed class ToolboxService : IToolboxService
 {
     private readonly IServiceProvider mServices;
-    private readonly IDockingManagerProvider mManagerProvider;
+    private readonly IDockingManagerService mManagerProvider;
     private readonly Dictionary<string, LayoutAnchorablePane> mLastPanes = [];
     private readonly IDockEventBinder mDockEventBinder;
 
-    public ToolboxService(IServiceProvider services, IDockingManagerProvider managerProvider, IDockEventBinder dockEventBinder)
+    public ToolboxService(IServiceProvider services, IDockingManagerService managerProvider, IDockEventBinder dockEventBinder)
     {
         mServices = services;
         mManagerProvider = managerProvider;

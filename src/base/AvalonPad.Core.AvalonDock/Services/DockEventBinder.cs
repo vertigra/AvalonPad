@@ -17,7 +17,7 @@ public interface IDockEventBinder : IDisposable
 /// <summary>
 /// Реле-сервис: переводит события AvalonDock (<see cref="IDockingManager"/>)
 /// в обычные .NET-события. Подписывается на менеджер через
-/// <see cref="IDockingManagerProvider.ManagerChanged"/> (менеджер появляется
+/// <see cref="IDockingManagerService.ManagerChanged"/> (менеджер появляется
 /// в WindowLifecycleService.OnLoaded) и на <see cref="LayoutRoot.Updated"/>
 /// (структурные изменения — перемещение, показ/скрытие, dock/undock, смена
 /// ширины; manager.LayoutChanged срабатывает только при полной замене layout).
@@ -31,11 +31,11 @@ public sealed class DockEventBinder : IDockEventBinder
     public event EventHandler<AnchorableEventArgs>? AnchorableClosed;
     public event EventHandler? LayoutChanged;
     
-    private readonly IDockingManagerProvider mProvider;
+    private readonly IDockingManagerService mProvider;
     private IDockingManager? mDockingManager;
     private LayoutRoot? mLayoutRoot;
 
-    public DockEventBinder(IDockingManagerProvider provider)
+    public DockEventBinder(IDockingManagerService provider)
     {
         ArgumentNullException.ThrowIfNull(provider);
 

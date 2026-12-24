@@ -8,7 +8,7 @@ namespace AvalonPad.Core.Services.AvalonDock;
 
 /// <summary>
 /// Управление темами AvalonDock. Хранит список доступных тем,
-/// текущую тему и применяет её к DockingManager через IDockingManagerProvider.
+/// текущую тему и применяет её к DockingManager через IDockingManagerService.
 ///
 /// Используется в MainViewModel для команды смены темы из меню «Вид → Темы».
 /// </summary>
@@ -41,12 +41,12 @@ public sealed partial class ThemeService : ObservableObject, IThemeService
 {
     public event EventHandler? ThemeChanged;
 
-    private readonly IDockingManagerProvider mManagerProvider;
+    private readonly IDockingManagerService mManagerProvider;
     private readonly ISettingsService mSettingsService;
     private readonly IThemeFactoryService mThemeFactory;
     private readonly ILogService<ThemeService> mLogger;
 
-    public ThemeService(IDockingManagerProvider managerProvider, ISettingsService settingsService, IPersistenceService appPersistenceService, IThemeFactoryService themeFactory, ILogService<ThemeService> logger)
+    public ThemeService(IDockingManagerService managerProvider, ISettingsService settingsService, IPersistenceService appPersistenceService, IThemeFactoryService themeFactory, ILogService<ThemeService> logger)
     {
         mManagerProvider = managerProvider;
         mSettingsService = settingsService;

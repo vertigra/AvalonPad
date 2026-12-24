@@ -12,7 +12,6 @@ public interface IDockWindowService : INotifyPropertyChanged
 {
     ObservableCollection<AvalonDocumentViewModel> Documents { get; }
     AvalonDocumentViewModel? ActiveDocument { get;  }
-
     void OpenDocument(AvalonDocumentViewModel doc);
     void ActivateDocument(AvalonDocumentViewModel doc);
     bool CloseDocument(AvalonDocumentViewModel doc);

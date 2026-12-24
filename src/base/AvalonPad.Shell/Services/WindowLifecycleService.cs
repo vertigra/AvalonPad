@@ -28,7 +28,7 @@ public interface IWindowLifecycleAware
 
 /// <summary>
 /// Сервис жизненного цикла окна. Подписывается на Loaded/Closed окна
-/// и регистрирует DockingManager в IDockingManagerProvider.
+/// и регистрирует DockingManager в IDockingManagerService.
 /// Главное окно приложения (Views/MainView) передаёт себя и DockingManager
 /// докинг-области в этот сервис — больше никакой логики в code-behind не остаётся.
 ///
@@ -56,7 +56,7 @@ public interface IWindowLifecycleService
 
 public sealed class WindowLifecycleService : IWindowLifecycleService
 {
-    private readonly IDockingManagerProvider mDockingManagerProvider;
+    private readonly IDockingManagerService mDockingManagerProvider;
 
     /// <summary>
     /// Признак «проход по окнам уже запланирован» — coalescing для
@@ -77,7 +77,7 @@ public sealed class WindowLifecycleService : IWindowLifecycleService
     /// <summary>
     /// DockingManager, к которому привязано окно. Хранится в attached-свойстве,
     /// чтобы OnClosed снял подписки именно с него, даже если
-    /// IDockingManagerProvider.Manager уже сброшен или перезаписан.
+    /// IDockingManagerService.Manager уже сброшен или перезаписан.
     /// </summary>
     private static readonly DependencyProperty DockingManagerProperty =
         DependencyProperty.RegisterAttached("DockingManager", typeof(DockingManager), typeof(WindowLifecycleService),
@@ -121,7 +121,7 @@ public sealed class WindowLifecycleService : IWindowLifecycleService
         }
     });
 
-    public WindowLifecycleService(IDockingManagerProvider managerProvider, IThemeService themeService)
+    public WindowLifecycleService(IDockingManagerService managerProvider, IThemeService themeService)
     {
         mDockingManagerProvider = managerProvider;
         themeService.ThemeChanged += OnThemeChanged;

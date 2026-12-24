@@ -1,5 +1,4 @@
 using AvalonDock.Core;
-using Microsoft.Extensions.Logging;
 
 namespace AvalonPad.Core.AvalonDock.Services;
 
@@ -7,33 +6,30 @@ namespace AvalonPad.Core.AvalonDock.Services;
 /// Holder для DockingManager. Главное окно приложения устанавливает ссылку
 /// при загрузке (через IWindowLifecycleService), IDockEventBinder — подписывается на изменения.
 /// </summary>
-public interface IDockingManagerProvider
+public interface IDockingManagerService
 {
     IDockingManager? Manager { get; set; }
     event EventHandler? ManagerChanged;
 }
 
-public sealed class DockingManagerProvider : IDockingManagerProvider
+public sealed class DockingManagerService : IDockingManagerService
 {
-    private readonly ILogger<DockingManagerProvider> mLogger;
+    // volatile: Manager читается из подписчиков ManagerChanged (DockEventBinder),
+    // потенциально — не из UI-потока (тесты, фоновый резолв). Сеттер — UI-поток
+    // (WindowLifecycleService.OnLoaded/OnClosed), но видимость записи для чтения
+    // из другого потока обеспечена.
+    private volatile IDockingManager? mDockingManager;
 
-    private IDockingManager? mDockingManager;
-
-    public DockingManagerProvider(ILogger<DockingManagerProvider> logger)
-    {
-        mLogger = logger;
-    }
-
-    
     public IDockingManager? Manager
     {
         get => mDockingManager;
         set
         {
-            if (ReferenceEquals(mDockingManager, value)) 
+            if (ReferenceEquals(mDockingManager, value))
                 return;
 
             mDockingManager = value;
+
             ManagerChanged?.Invoke(this, EventArgs.Empty);
         }
     }
