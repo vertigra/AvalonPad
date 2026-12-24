@@ -50,13 +50,16 @@ public sealed class DockEventBinder : IDockEventBinder
 
     private void OnManagerChanged(object? sender, EventArgs e)
     {
+        if (ReferenceEquals(mDockingManager, mProvider.Manager))
+            return;
+
         Unsubscribe();
         TrySubscribe(mProvider.Manager);
     }
 
     private void TrySubscribe(IDockingManager? manager)
     {
-        if (manager is null)
+        if (manager is null || ReferenceEquals(mDockingManager, manager))
             return;
 
         mDockingManager = manager;
@@ -80,7 +83,7 @@ public sealed class DockEventBinder : IDockEventBinder
 
     private void TrySubscribeLayout(LayoutRoot? root)
     {
-        if (root is null)
+        if (root is null || ReferenceEquals(mLayoutRoot, root))
             return;
 
         mLayoutRoot = root;
