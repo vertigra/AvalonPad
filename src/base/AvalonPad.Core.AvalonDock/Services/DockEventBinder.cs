@@ -59,8 +59,15 @@ public sealed class DockEventBinder : IDockEventBinder
 
     private void TrySubscribe(IDockingManager? manager)
     {
-        if (manager is null || ReferenceEquals(mDockingManager, manager))
+        if (manager is null)
             return;
+
+        if (ReferenceEquals(mDockingManager, manager))
+            return;
+
+        // Defensive: если уже подписаны на другой manager — отписываемся
+        if (mDockingManager is not null)
+            Unsubscribe();
 
         mDockingManager = manager;
 
@@ -83,8 +90,14 @@ public sealed class DockEventBinder : IDockEventBinder
 
     private void TrySubscribeLayout(LayoutRoot? root)
     {
-        if (root is null || ReferenceEquals(mLayoutRoot, root))
+        if (root is null)
             return;
+
+        if (ReferenceEquals(mLayoutRoot, root))
+            return;
+
+        if (mLayoutRoot is not null)
+            TryUnsubscribeLayout();
 
         mLayoutRoot = root;
         // Updated срабатывает при ЛЮБЫХ структурных изменениях во всём дереве:
