@@ -148,7 +148,7 @@ public abstract partial class BaseMainViewModel : ObservableObject, IWindowLifec
 
     // --- Пробросы свойств для биндинга ---
 
-    public ObservableCollection<AvalonDocumentViewModel> Documents => mDockWindowService.Documents;
+    public ReadOnlyObservableCollection<AvalonDocumentViewModel> Documents => mDockWindowService.Documents;
     public AvalonDocumentViewModel? ActiveDocument => mDockWindowService.ActiveDocument;
     public ObservableCollection<AvalonToolViewModel> Anchorables => mToolboxService.Anchorables;
 

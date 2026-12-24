@@ -8,9 +8,9 @@ using System.ComponentModel;
 
 namespace AvalonPad.Core.AvalonDock.Services;
 
-public interface IDockWindowService : INotifyPropertyChanged
+public interface IDockWindowService : INotifyPropertyChanged, IDisposable
 {
-    ObservableCollection<AvalonDocumentViewModel> Documents { get; }
+    public ReadOnlyObservableCollection<AvalonDocumentViewModel> Documents { get; }
     AvalonDocumentViewModel? ActiveDocument { get;  }
     void OpenDocument(AvalonDocumentViewModel doc);
     void ActivateDocument(AvalonDocumentViewModel doc);
@@ -20,16 +20,22 @@ public interface IDockWindowService : INotifyPropertyChanged
 public sealed partial class DockWindowService : ObservableObject, IDockWindowService
 {
     private readonly ILogger<DockWindowService> mLogger;
+    private readonly IDockEventBinder mDockEventBinder;
+
+    private readonly ObservableCollection<AvalonDocumentViewModel> mDocuments = [];
 
     public DockWindowService(IDockEventBinder dockEventBinder, ILogger<DockWindowService> logger)
     {
         mLogger = logger;
+        mDockEventBinder = dockEventBinder;
+
+        Documents = new ReadOnlyObservableCollection<AvalonDocumentViewModel>(mDocuments);
 
         dockEventBinder.ActiveContentChanged += OnActiveContentChanged;
         dockEventBinder.DocumentClosing += OnDocumentClosing;
     }
 
-    public ObservableCollection<AvalonDocumentViewModel> Documents { get; } = [];
+    public ReadOnlyObservableCollection<AvalonDocumentViewModel> Documents { get; }
 
     [ObservableProperty]
     public partial AvalonDocumentViewModel? ActiveDocument { get; private set; }
@@ -47,28 +53,55 @@ public sealed partial class DockWindowService : ObservableObject, IDockWindowSer
             return;
         }
 
-        Documents.Add(doc);
+        mDocuments.Add(doc);
     }
 
     public void ActivateDocument(AvalonDocumentViewModel doc)
     {
+        if (!Documents.Contains(doc))
+        {
+            mLogger.LogDebug("ActivateDocument: документ не найден в коллекции {Title}", doc.Title);
+            return;
+        }
+
         ActiveDocument = doc;
         doc.IsActive = true;
     }
 
     public bool CloseDocument(AvalonDocumentViewModel doc)
     {
+        if (!Documents.Contains(doc))
+            return false;
+
         if (!doc.ConfirmClose())
             return false;
 
-        Documents.Remove(doc);
+        mDocuments.Remove(doc);
+
+        /* Что выбрать при закрытии активного
+         * Documents.LastOrDefault() — как в VS/браузере (предыдущая вкладка);
+         * Documents.FirstOrDefault() — первая;
+         * null — чтобы панель свойств явно показывала «нет активного».
+         */
+        if (ReferenceEquals(ActiveDocument, doc))
+            ActiveDocument = Documents.LastOrDefault();  
+
         return true;
     }
 
     private void OnActiveContentChanged(object? sender, ActiveContentChangedEventArgs e)
     {
         if (e.NewContent is AvalonDocumentViewModel doc)
+        {
             ActivateDocument(doc);
+            return;
+        }
+
+        // Активный контент — не документ (панель) или null (документов нет):
+        // ActiveDocument должен быть null, иначе панель свойств и команды
+        // работают с документом, который не активен в UI.
+        if (ActiveDocument is not null)
+            ActiveDocument = null;
     }
 
     private void OnDocumentClosing(object? sender, DocumentCancelEventArgs e)
@@ -83,6 +116,12 @@ public sealed partial class DockWindowService : ObservableObject, IDockWindowSer
         }
 
         // Если согласился - AvalonDock сам закроет, но нужно удалить из коллекции
-        Documents.Remove(doc);
+        mDocuments.Remove(doc);
+    }
+
+    public void Dispose()
+    {
+        mDockEventBinder.ActiveContentChanged -= OnActiveContentChanged;
+        mDockEventBinder.DocumentClosing -= OnDocumentClosing;
     }
 }
