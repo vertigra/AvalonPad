@@ -47,6 +47,8 @@ public sealed partial class DockWindowService : ObservableObject, IDockWindowSer
 
     public void OpenDocument(AvalonDocumentViewModel doc)
     {
+        ArgumentNullException.ThrowIfNull(doc);
+
         if (Documents.Contains(doc))
         {
             ActivateDocument(doc);
@@ -58,6 +60,8 @@ public sealed partial class DockWindowService : ObservableObject, IDockWindowSer
 
     public void ActivateDocument(AvalonDocumentViewModel doc)
     {
+        ArgumentNullException.ThrowIfNull(doc);
+
         if (!Documents.Contains(doc))
         {
             mLogger.LogDebug("ActivateDocument: документ не найден в коллекции {Title}", doc.Title);
@@ -70,6 +74,9 @@ public sealed partial class DockWindowService : ObservableObject, IDockWindowSer
 
     public bool CloseDocument(AvalonDocumentViewModel doc)
     {
+        if (doc is null)
+            return false;
+
         if (!Documents.Contains(doc))
             return false;
 
@@ -78,14 +85,10 @@ public sealed partial class DockWindowService : ObservableObject, IDockWindowSer
 
         mDocuments.Remove(doc);
 
-        /* Что выбрать при закрытии активного
-         * Documents.LastOrDefault() — как в VS/браузере (предыдущая вкладка);
-         * Documents.FirstOrDefault() — первая;
-         * null — чтобы панель свойств явно показывала «нет активного».
-         */
-        if (ReferenceEquals(ActiveDocument, doc))
-            ActiveDocument = Documents.LastOrDefault();  
-
+        // AvalonDock сам активирует первую оставшуюся вкладку после Remove
+        // (LayoutDocumentPane пересчитывает SelectedContent). ActiveDocument
+        // синхронизируется через ActiveContentChanged → ActivateDocument.
+        // Установка ActiveDocument здесь — no-op, перезаписывается.
         return true;
     }
 
