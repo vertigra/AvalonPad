@@ -1,5 +1,7 @@
 ﻿using AvalonDock.Core;
+using AvalonDock.Layout;
 using AvalonDock.Serializer.Xml;
+using Microsoft.Extensions.Logging;
 using System.Xml;
 
 namespace AvalonPad.Core.AvalonDock.Services;
@@ -28,20 +30,49 @@ public interface ILayoutSerializerService
 
 public sealed class LayoutSerializerService : ILayoutSerializerService
 {
+    private readonly ILogger<LayoutSerializerService> mLogger;
+    public LayoutSerializerService(ILogger<LayoutSerializerService> logger)
+    {
+        mLogger = logger;
+    }
+
     public void Serialize(IDockingManager manager, string path)
     {
-        var directory = Path.GetDirectoryName(path);
-        if (!string.IsNullOrEmpty(directory) && !Directory.Exists(directory))
-            Directory.CreateDirectory(directory);
+        if (manager is null || string.IsNullOrEmpty(path))
+            return;
 
-        var serializer = new XmlLayoutSerializer(manager);
-        serializer.Serialize(path);
+        try
+        {
+            var directory = Path.GetDirectoryName(path);
+            if (!string.IsNullOrEmpty(directory) && !Directory.Exists(directory))
+                Directory.CreateDirectory(directory);
+
+            var serializer = new XmlLayoutSerializer(manager);
+            var tmpPath = path + ".tmp";
+
+            using (var stream = File.Create(tmpPath))
+                serializer.Serialize(stream);
+
+            File.Move(tmpPath, path, overwrite: true);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or XmlException or InvalidOperationException)
+        {
+            mLogger.LogError(ex, "[Layout] Не удалось сохранить layout ({Path})", path);
+            // best-effort: не роняем OnWindowClosed; при следующем запуске layout
+            // восстановится из старого файла (или не восстановится — не критично)
+        }
     }
 
     public bool Deserialize(IDockingManager manager, string path)
     {
-        if (!File.Exists(path))
+        if (manager is null || string.IsNullOrEmpty(path))
             return false;
+
+        if (!File.Exists(path))
+        {
+            mLogger.LogDebug("[Layout] Файл layout не найден ({Path})", path);
+            return false;
+        }
 
         try
         {
@@ -57,8 +88,13 @@ public sealed class LayoutSerializerService : ILayoutSerializerService
             EventHandler<LayoutSerializationCallbackEventArgs> callback = (_, args) =>
             {
                 if (args.Content is null)
+                {
+                    var contentId = (args.Model as LayoutContent)?.ContentId ?? "(unknown)";
+                    mLogger.LogWarning("[Layout] Неразрешённый элемент layout ({ContentId}) — удалён", contentId);
                     args.UnresolvedContentHandling = UnresolvedContentHandling.Remove;
+                }
             };
+
             serializer.LayoutSerializationCallback += callback;
 
             try
@@ -72,8 +108,10 @@ public sealed class LayoutSerializerService : ILayoutSerializerService
 
             return true;
         }
-        catch (IOException) { return false; }
-        catch (XmlException) { return false; }
-        catch (InvalidOperationException) { return false; }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or XmlException or InvalidOperationException)
+        {
+            mLogger.LogError(ex, "[Layout] Не удалось восстановить layout ({Path})", path);
+            return false;
+        }
     }
 }
