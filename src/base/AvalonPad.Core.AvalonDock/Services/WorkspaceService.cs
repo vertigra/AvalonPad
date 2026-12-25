@@ -25,8 +25,8 @@ public sealed class WorkspaceService : IWorkspaceService
 
     private readonly ILogger<WorkspaceService> mLogger;
 
-    public WorkspaceService(ILogger<WorkspaceService> logger )  
-    { 
+    public WorkspaceService(ILogger<WorkspaceService> logger)
+    {
         mLogger = logger;
     }
 
@@ -42,8 +42,9 @@ public sealed class WorkspaceService : IWorkspaceService
         }
         catch (JsonException ex)
         {
-            // Битый JSON — предупреждение, пустой workspace
-            mLogger.LogError(ex, "[Workspace] JSON не разобран ({Path})", path);
+            // Битый/устаревший JSON — не ошибка приложения: восстановить workspace
+            // не удалось, приложение продолжает с пустым состоянием
+            mLogger.LogWarning(ex, "[Workspace] JSON не разобран ({Path})", path);
             return new WorkspaceState();
         }
         catch (IOException ex)
@@ -65,26 +66,20 @@ public sealed class WorkspaceService : IWorkspaceService
 
         state.SavedAt = DateTime.UtcNow;
 
-        var directory = Path.GetDirectoryName(path);
-        if (!string.IsNullOrEmpty(directory) && !Directory.Exists(directory))
-            Directory.CreateDirectory(directory);
-
-        var json = JsonSerializer.Serialize(state, Options);
-        var tmpPath = path + ".tmp";
-
-        File.WriteAllText(tmpPath, json);
-
-        // File.Move с overwrite — атомарно в пределах одной ФС.
-        // Если файл занят (антивирус/индексатор) — повторить.
         try
         {
-            File.Move(tmpPath, path, overwrite: true);
+            var directory = Path.GetDirectoryName(path);
+            if (!string.IsNullOrEmpty(directory) && !Directory.Exists(directory))
+                Directory.CreateDirectory(directory);
+
+            // Атомарная запись (tmp + Move) — общий helper с LayoutSerializerService;
+            // при сбое tmp удаляется, ошибка логируется, приложение не падает
+            if (!AtomicFile.TryWrite(path, stream => JsonSerializer.Serialize(stream, state, Options), out var error))
+                mLogger.LogError(error, "[Workspace] Не удалось сохранить workspace ({Path})", path);
         }
-        catch (IOException)
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            // retry с небольшой паузой — антивирус/индексатор может держать файл
-            Thread.Sleep(50);
-            File.Move(tmpPath, path, overwrite: true);
+            mLogger.LogError(ex, "[Workspace] Не удалось сохранить workspace ({Path})", path);
         }
     }
 }

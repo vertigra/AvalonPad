@@ -43,8 +43,10 @@
                 AnchorablesSource="{Binding Anchorables}"
                 LayoutItemContainerStyleSelector="{StaticResource PanesStyleSelector}">
 
-        <!-- Шаблон заголовка: используется шапкой откреплённого окна (одна панель)
-             и шапками панелей после разделения. В шаблон приходит LayoutContent. -->
+        <!-- Шаблон заголовка: используется шапкой откреплённого окна документов
+             (Content = само окно, см. WindowLifecycleService.BindDocumentHeaderToTitle)
+             и шапками панелей после разделения (DataContext = LayoutContent) —
+             у обоих есть Title. -->
         <avalonDock:DockingManager.DocumentTitleTemplate>
             <DataTemplate>
                 <TextBlock Text="{Binding Title}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />

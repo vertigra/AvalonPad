@@ -420,12 +420,17 @@ public sealed class WindowLifecycleService : IWindowLifecycleService
 
         void onContentChanged(object? sender, PropertyChangedEventArgs e)
         {
+            if (sender is not LayoutContent content)
+                return;
+
+            // Заголовок перечитывается: переименование вкладки, активация
+            // (IsActive=true) или выбор (IsSelected=true)
             if (e.PropertyName == nameof(LayoutContent.Title)
-                || (e.PropertyName == nameof(LayoutContent.IsActive) && sender is LayoutContent { IsActive: true })
-                || (e.PropertyName == nameof(LayoutContent.IsSelected) && sender is LayoutContent { IsSelected: true }))
+                || (e.PropertyName == nameof(LayoutContent.IsActive) && content.IsActive)
+                || (e.PropertyName == nameof(LayoutContent.IsSelected) && content.IsSelected))
             {
-                if (e.PropertyName == nameof(LayoutContent.IsActive) && sender is LayoutContent { IsActive: true } active)
-                    lastActive = active;
+                if (e.PropertyName == nameof(LayoutContent.IsActive) && content.IsActive)
+                    lastActive = content;
 
                 UpdateWindowTitle(window, lastActive);
             }
@@ -434,11 +439,11 @@ public sealed class WindowLifecycleService : IWindowLifecycleService
         var subscribedContents = new HashSet<LayoutContent>();
         var layoutRoot = (window.Model as LayoutFloatingWindow)?.Root as LayoutRoot;
 
-        ResyncSubscriptions();
-
         // Начальный lastActive: активная/выбранная вкладка окна на момент настройки
-        // (окно могло быть восстановлено с активной вкладкой).
+        // (окно могло быть восстановлено с активной вкладкой). Снимок состава — один,
+        // тот же используется в ResyncSubscriptions.
         var initial = GetLayoutContents(window).ToList();
+        ResyncSubscriptions(initial);
         lastActive = initial.FirstOrDefault(c => c.IsActive)
                   ?? initial.FirstOrDefault(c => c.IsSelected);
 
@@ -479,9 +484,9 @@ public sealed class WindowLifecycleService : IWindowLifecycleService
             UpdateWindowTitle(window, lastActive);
         }
 
-        void ResyncSubscriptions()
+        void ResyncSubscriptions(List<LayoutContent>? snapshot = null)
         {
-            var current = GetLayoutContents(window).ToList();
+            var current = snapshot ?? GetLayoutContents(window).ToList();
 
             foreach (var content in subscribedContents.Where(c => !current.Contains(c)).ToList())
             {

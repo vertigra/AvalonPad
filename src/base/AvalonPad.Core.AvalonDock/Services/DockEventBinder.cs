@@ -9,28 +9,29 @@ public interface IDockEventBinder : IDisposable
 {
     event EventHandler<ActiveContentChangedEventArgs>? ActiveContentChanged;
     event EventHandler<DocumentCancelEventArgs>? DocumentClosing;
+    event EventHandler<DocumentEventArgs>? DocumentClosed;
     event EventHandler<AnchorableEventArgs>? AnchorableHidden;
     event EventHandler<AnchorableEventArgs>? AnchorableClosed;
     event EventHandler? LayoutChanged;
 }
 
 /// <summary>
-/// Реле-сервис: переводит события AvalonDock (<see cref="IDockingManager"/>)
-/// в обычные .NET-события. Подписывается на менеджер через
-/// <see cref="IDockingManagerService.ManagerChanged"/> (менеджер появляется
-/// в WindowLifecycleService.OnLoaded) и на <see cref="LayoutRoot.Updated"/>
-/// (структурные изменения — перемещение, показ/скрытие, dock/undock, смена
-/// ширины; manager.LayoutChanged срабатывает только при полной замене layout).
+/// Реле-сервис: переводит события AvalonDock (<see cref="IDockingManager"/>) в обычные
+/// .NET-события. Подписывается на менеджер через <see cref="IDockingManagerService.ManagerChanged"/>
+/// (менеджер появляется в WindowLifecycleService.OnLoaded) и на <see cref="LayoutRoot.Updated"/>
+/// (структурные изменения — перемещение, показ/скрытие, dock/undock, смена ширины;
+/// manager.LayoutChanged срабатывает только при полной замене layout).
 /// Двухфазная подписка: manager.LayoutChanged → переподписка на Layout.Updated.
 /// </summary>
 public sealed class DockEventBinder : IDockEventBinder
 {
     public event EventHandler<ActiveContentChangedEventArgs>? ActiveContentChanged;
     public event EventHandler<DocumentCancelEventArgs>? DocumentClosing;
+    public event EventHandler<DocumentEventArgs>? DocumentClosed;
     public event EventHandler<AnchorableEventArgs>? AnchorableHidden;
     public event EventHandler<AnchorableEventArgs>? AnchorableClosed;
     public event EventHandler? LayoutChanged;
-    
+
     private readonly IDockingManagerService mProvider;
     private IDockingManager? mDockingManager;
     private LayoutRoot? mLayoutRoot;
@@ -73,19 +74,20 @@ public sealed class DockEventBinder : IDockEventBinder
 
         manager.ActiveContentChanged += OnActiveContentChanged;
         manager.DocumentClosing += OnDocumentClosing;
+        manager.DocumentClosed += OnDocumentClosed;
         manager.AnchorableHidden += OnAnchorableHidden;
         manager.AnchorableClosed += OnAnchorableClosed;
         manager.LayoutChanged += OnLayoutManagerChanged;
 
         // Если Layout уже есть — подписываемся сразу
-        TrySubscribeLayout((LayoutRoot?) manager.Layout);
+        TrySubscribeLayout((LayoutRoot?)manager.Layout);
     }
 
     private void OnLayoutManagerChanged(object? sender, EventArgs e)
     {
         // Layout только что установился (или заменился) — подписываемся заново
         TryUnsubscribeLayout();
-        TrySubscribeLayout((LayoutRoot?) mDockingManager?.Layout);
+        TrySubscribeLayout((LayoutRoot?)mDockingManager?.Layout);
     }
 
     private void TrySubscribeLayout(LayoutRoot? root)
@@ -114,7 +116,6 @@ public sealed class DockEventBinder : IDockEventBinder
         mLayoutRoot = null;
     }
 
-    
     private void Unsubscribe()
     {
         if (mDockingManager is null)
@@ -122,6 +123,7 @@ public sealed class DockEventBinder : IDockEventBinder
 
         mDockingManager.ActiveContentChanged -= OnActiveContentChanged;
         mDockingManager.DocumentClosing -= OnDocumentClosing;
+        mDockingManager.DocumentClosed -= OnDocumentClosed;
         mDockingManager.AnchorableHidden -= OnAnchorableHidden;
         mDockingManager.AnchorableClosed -= OnAnchorableClosed;
         mDockingManager.LayoutChanged -= OnLayoutManagerChanged;
@@ -147,6 +149,8 @@ public sealed class DockEventBinder : IDockEventBinder
     /// Если подписчиков станет несколько — второй должен уважать уже выставленный Cancel.
     /// </summary>
     private void OnDocumentClosing(object? sender, DocumentCancelEventArgs e) => DocumentClosing?.Invoke(sender, e);
+
+    private void OnDocumentClosed(object? sender, DocumentEventArgs e) => DocumentClosed?.Invoke(sender, e);
 
     private void OnAnchorableHidden(object? sender, AnchorableEventArgs e) => AnchorableHidden?.Invoke(sender, e);
 

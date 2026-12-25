@@ -1,4 +1,4 @@
-﻿using AvalonDock.Core;
+using AvalonDock.Core;
 using AvalonDock.Layout;
 using AvalonDock.Serializer.Xml;
 using Microsoft.Extensions.Logging;
@@ -39,7 +39,10 @@ public sealed class LayoutSerializerService : ILayoutSerializerService
     public void Serialize(IDockingManager manager, string path)
     {
         if (manager is null || string.IsNullOrEmpty(path))
+        {
+            mLogger.LogWarning("[Layout] Serialize пропущен: manager или path не заданы");
             return;
+        }
 
         try
         {
@@ -47,15 +50,14 @@ public sealed class LayoutSerializerService : ILayoutSerializerService
             if (!string.IsNullOrEmpty(directory) && !Directory.Exists(directory))
                 Directory.CreateDirectory(directory);
 
+            // Атомарная запись (tmp + Move) — общий helper с WorkspaceService;
+            // ошибки записи возвращаются через error, XmlException пробрасывается
             var serializer = new XmlLayoutSerializer(manager);
-            var tmpPath = path + ".tmp";
 
-            using (var stream = File.Create(tmpPath))
-                serializer.Serialize(stream);
-
-            File.Move(tmpPath, path, overwrite: true);
+            if (!AtomicFile.TryWrite(path, serializer.Serialize, out var error))
+                mLogger.LogError(error, "[Layout] Не удалось сохранить layout ({Path})", path);
         }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or XmlException or InvalidOperationException)
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or XmlException or InvalidOperationException or NotSupportedException or System.Security.SecurityException)
         {
             mLogger.LogError(ex, "[Layout] Не удалось сохранить layout ({Path})", path);
             // best-effort: не роняем OnWindowClosed; при следующем запуске layout

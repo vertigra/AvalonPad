@@ -11,7 +11,7 @@ namespace AvalonPad.Core.AvalonDock.Services;
 public interface IDockWindowService : INotifyPropertyChanged, IDisposable
 {
     public ReadOnlyObservableCollection<AvalonDocumentViewModel> Documents { get; }
-    AvalonDocumentViewModel? ActiveDocument { get;  }
+    AvalonDocumentViewModel? ActiveDocument { get; }
     void OpenDocument(AvalonDocumentViewModel doc);
     void ActivateDocument(AvalonDocumentViewModel doc);
     bool CloseDocument(AvalonDocumentViewModel doc);
@@ -33,6 +33,7 @@ public sealed partial class DockWindowService : ObservableObject, IDockWindowSer
 
         dockEventBinder.ActiveContentChanged += OnActiveContentChanged;
         dockEventBinder.DocumentClosing += OnDocumentClosing;
+        dockEventBinder.DocumentClosed += OnDocumentClosed;
     }
 
     public ReadOnlyObservableCollection<AvalonDocumentViewModel> Documents { get; }
@@ -42,7 +43,7 @@ public sealed partial class DockWindowService : ObservableObject, IDockWindowSer
 
     partial void OnActiveDocumentChanged(AvalonDocumentViewModel? value)
     {
-        mLogger.LogTrace($"Активный документ {value?.Title ?? "Title не определен"}");
+        mLogger.LogDebug("Активный документ: {Title}", value?.Title ?? "(не определён)");
     }
 
     public void OpenDocument(AvalonDocumentViewModel doc)
@@ -109,22 +110,27 @@ public sealed partial class DockWindowService : ObservableObject, IDockWindowSer
 
     private void OnDocumentClosing(object? sender, DocumentCancelEventArgs e)
     {
-        if (e.Document.Content is not AvalonDocumentViewModel doc) 
+        if (e.Document.Content is not AvalonDocumentViewModel doc)
             return;
 
+        // Только подтверждение: если подписчик, подписанный позже, отменит закрытие,
+        // коллекция не должна разойтись с UI — удаление из mDocuments в DocumentClosed.
         if (!doc.ConfirmClose())
-        {
-            e.Cancel = true; // Отменяем закрытие в AvalonDock
-            return;
-        }
+            e.Cancel = true;
+    }
 
-        // Если согласился - AvalonDock сам закроет, но нужно удалить из коллекции
-        mDocuments.Remove(doc);
+    private void OnDocumentClosed(object? sender, DocumentEventArgs e)
+    {
+        // AvalonDock закрыл документ — теперь безопасно синхронизировать коллекцию:
+        // отмена в DocumentClosing после нашего подтверждения здесь уже невозможна.
+        if (e.Document.Content is AvalonDocumentViewModel doc)
+            mDocuments.Remove(doc);
     }
 
     public void Dispose()
     {
         mDockEventBinder.ActiveContentChanged -= OnActiveContentChanged;
         mDockEventBinder.DocumentClosing -= OnDocumentClosing;
+        mDockEventBinder.DocumentClosed -= OnDocumentClosed;
     }
 }
