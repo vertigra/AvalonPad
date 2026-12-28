@@ -8,22 +8,22 @@ using System.Windows.Media;
 
 namespace AvalonPad.Shell.ViewModels;
 
-public sealed class SettingsViewModel : BaseDocumentViewModel, IRecipient<OpenSettingsMessage>
+public sealed class BaseSettingsViewModel : BaseDocumentViewModel, IRecipient<OpenSettingsMessage>
 {
     public ISettingsService SettingsService { get; }
 
     private readonly IDockWindowService mDockWindowService;
 
-    private readonly ILogService<SettingsViewModel> mLogService;
+    private readonly ILogService<BaseSettingsViewModel> mLogService;
 
-    public SettingsViewModel(ISettingsService settingsService, IDockWindowService dockWindowService, IMessenger messenger, ILogService<SettingsViewModel> logService, IDialogService dialogService) : base(dialogService)
+    public BaseSettingsViewModel(ISettingsService settingsService, IDockWindowService dockWindowService, IMessenger messenger, ILogService<BaseSettingsViewModel> logService, IDialogService dialogService) : base(dialogService)
     {
         SettingsService = settingsService;
         mDockWindowService = dockWindowService;
         mLogService = logService;
 
         Title = "Настройки";
-        ContentId = nameof(SettingsViewModel);
+        ContentId = nameof(BaseSettingsViewModel);
         ToolTip = "Настройки приложения";
 
         messenger.RegisterAll(this);

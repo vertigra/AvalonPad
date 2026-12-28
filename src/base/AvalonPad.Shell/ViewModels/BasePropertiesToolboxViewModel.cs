@@ -35,12 +35,12 @@ namespace AvalonPad.Shell.ViewModels;
 /// таблицей через DataTemplate приложения; (2) полное переопределение вида —
 /// свой UserControl приложения + DataTemplate по типу наследника VM.
 /// </summary>
-public partial class PropertiesToolboxViewModel : BaseToolboxViewModel
+public partial class BasePropertiesToolboxViewModel : BaseToolboxViewModel
 {
     private readonly IDockWindowService mDockWindowService;
     private AvalonDocumentViewModel? mTrackedDocument;
 
-    public PropertiesToolboxViewModel(IDockWindowService dockWindowService): base("Свойства", nameof(PropertiesToolboxViewModel))
+    public BasePropertiesToolboxViewModel(IDockWindowService dockWindowService): base("Свойства", nameof(BasePropertiesToolboxViewModel))
     {
         mDockWindowService = dockWindowService;
         PreferredSide = AnchorSide.Right;

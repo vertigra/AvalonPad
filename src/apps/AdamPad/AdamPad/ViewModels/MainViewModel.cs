@@ -49,7 +49,7 @@ public sealed partial class MainViewModel : BaseMainViewModel
 
         // Панели AdamPad (до восстановления workspace): «Свойства» — свой
         // наследник базовой панели Shell с предметными строками приложения
-        RegisterTools(typeof(AdamPadPropertiesToolboxViewModel), typeof(OutputToolboxViewModel));
+        RegisterTools(typeof(PropertiesToolboxViewModel), typeof(BaseOutputToolboxViewModel));
     }
 
     public override string AppTitle => "AdamPad";
@@ -143,10 +143,10 @@ public sealed partial class MainViewModel : BaseMainViewModel
     }
 
     [RelayCommand]
-    private void ToggleProperties() => mToolboxService.Toggle<AdamPadPropertiesToolboxViewModel>();
+    private void ToggleProperties() => mToolboxService.Toggle<PropertiesToolboxViewModel>();
 
     [RelayCommand]
-    private void ToggleOutput() => mToolboxService.Toggle<OutputToolboxViewModel>();
+    private void ToggleOutput() => mToolboxService.Toggle<BaseOutputToolboxViewModel>();
 
     /// <summary>
     /// Открыть вкладку браузера AdamPad (наследник базового

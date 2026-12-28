@@ -33,7 +33,7 @@
                 <views:BrowserView />
             </DataTemplate>
 
-            <DataTemplate DataType="{x:Type shellvm:PropertiesToolboxViewModel}">
+            <DataTemplate DataType="{x:Type shellvm:BasePropertiesToolboxViewModel}">
                 <shellviews:PropertiesToolView />
             </DataTemplate>
 
@@ -43,8 +43,8 @@
                  AdamPadPropertiesToolView. Вернуть базовую разметку — заменить
                  вид в шаблоне на shellviews:PropertiesToolView: биндинги и слот
                  ExtensionContent у обоих видов совпадают -->
-            <DataTemplate DataType="{x:Type vm:AdamPadPropertiesToolboxViewModel}">
-                <views:AdamPadPropertiesToolView />
+            <DataTemplate DataType="{x:Type vm:PropertiesToolboxViewModel}">
+                <views:PropertiesToolboxView />
             </DataTemplate>
 
             <!-- Футер панели «Свойства» — рендер слота ExtensionContent
@@ -80,11 +80,11 @@
                 </Border>
             </DataTemplate>
 
-            <DataTemplate DataType="{x:Type shellvm:OutputToolboxViewModel}">
+            <DataTemplate DataType="{x:Type shellvm:BaseOutputToolboxViewModel}">
                 <shellviews:OutputToolView />
             </DataTemplate>
 
-            <DataTemplate DataType="{x:Type shellvm:SettingsViewModel}">
+            <DataTemplate DataType="{x:Type shellvm:BaseSettingsViewModel}">
                 <shellviews:SettingsView />
             </DataTemplate>
         </ResourceDictionary>

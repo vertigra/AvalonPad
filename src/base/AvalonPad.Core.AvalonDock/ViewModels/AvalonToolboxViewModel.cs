@@ -12,9 +12,9 @@ namespace AvalonPad.Core.AvalonDock.ViewModels;
 /// IDockLayoutService (через IToolbox). С классическим DockingManager + 
 /// AnchorablesSource нам нужна просто VM с INotifyPropertyChanged.
 /// </summary>
-public abstract partial class AvalonToolViewModel : ObservableObject
+public abstract partial class AvalonToolboxViewModel : ObservableObject
 {
-    protected AvalonToolViewModel(string title, string contentId)
+    protected AvalonToolboxViewModel(string title, string contentId)
     {
         Title = title;
         ContentId = contentId;

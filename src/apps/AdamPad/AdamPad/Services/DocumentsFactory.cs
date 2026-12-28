@@ -23,7 +23,7 @@ public sealed class DocumentsFactory : IDocumentsFactory
         mServices = services;
 
         Register(typeof(EditorTabViewModel).FullName!, () => mServices.GetRequiredService<EditorTabViewModel>());
-        Register(typeof(SettingsViewModel).FullName!, () => mServices.GetRequiredService<SettingsViewModel>());
+        Register(typeof(BaseSettingsViewModel).FullName!, () => mServices.GetRequiredService<BaseSettingsViewModel>());
 
         // Вкладка браузера AdamPad — наследник базового (п. 6.7): новые вкладки
         // создаются этим типом, в workspace.json сохраняется его FullName

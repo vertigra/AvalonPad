@@ -150,7 +150,7 @@ public abstract partial class BaseMainViewModel : ObservableObject, IWindowLifec
 
     public ReadOnlyObservableCollection<AvalonDocumentViewModel> Documents => mDockWindowService.Documents;
     public AvalonDocumentViewModel? ActiveDocument => mDockWindowService.ActiveDocument;
-    public ObservableCollection<AvalonToolViewModel> Anchorables => mToolboxService.Anchorables;
+    public ObservableCollection<AvalonToolboxViewModel> Anchorables => mToolboxService.Anchorables;
 
     // --- Помощники для наследников ---
 

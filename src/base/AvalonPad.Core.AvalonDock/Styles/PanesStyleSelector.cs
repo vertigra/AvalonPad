@@ -16,7 +16,7 @@ public sealed class PanesStyleSelector : StyleSelector
 
     public override Style? SelectStyle(object item, DependencyObject container)
     {
-        if (item is AvalonToolViewModel)
+        if (item is AvalonToolboxViewModel)
             return ToolboxStyle;
 
         if (item is AvalonDocumentViewModel)

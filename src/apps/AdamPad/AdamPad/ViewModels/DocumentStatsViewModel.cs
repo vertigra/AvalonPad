@@ -9,7 +9,7 @@ using System.Linq;
 namespace AdamPad.ViewModels;
 
 /// <summary>
-/// Содержимое слота <see cref="PropertiesToolboxViewModel.ExtensionContent"/>:
+/// Содержимое слота <see cref="BasePropertiesToolboxViewModel.ExtensionContent"/>:
 /// сводка активного текстового документа (символы/слова/строки). Демонстрация
 /// «дополнения» разметки базовой панели: Shell отводит место (ContentPresenter
 /// в PropertiesToolView), разметку блока даёт DataTemplate приложения по типу

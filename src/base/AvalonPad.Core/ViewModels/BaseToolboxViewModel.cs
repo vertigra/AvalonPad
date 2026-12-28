@@ -2,7 +2,7 @@
 
 namespace AvalonPad.Core.ViewModels;
 
-public class BaseToolboxViewModel : AvalonToolViewModel
+public class BaseToolboxViewModel : AvalonToolboxViewModel
 {
     public BaseToolboxViewModel(string title, string contentId) : base(title, contentId)
     {

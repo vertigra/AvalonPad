@@ -11,7 +11,7 @@ namespace AdamPad.Views;
 /// разметки при этом всё равно заменяется целиком — DataTemplate проще и
 /// делает то же самое одной строкой.
 /// </summary>
-public partial class AdamPadPropertiesToolView : UserControl
+public partial class PropertiesToolboxView : UserControl
 {
-    public AdamPadPropertiesToolView() => InitializeComponent();
+    public PropertiesToolboxView() => InitializeComponent();
 }

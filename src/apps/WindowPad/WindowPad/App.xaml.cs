@@ -139,11 +139,11 @@ public partial class App : Application
                 // --- Документы: каждый раз новый экземпляр (transient) ---
                 services.AddTransient<EditorTabViewModel>();
 
-                services.AddSingleton<SettingsViewModel>();
+                services.AddSingleton<BaseSettingsViewModel>();
 
                 // --- Панели (один экземпляр на всё приложение) ---
-                services.AddSingleton<PropertiesToolboxViewModel>();
-                services.AddSingleton<OutputToolboxViewModel>();
+                services.AddSingleton<BasePropertiesToolboxViewModel>();
+                services.AddSingleton<BaseOutputToolboxViewModel>();
 
                 // --- Главная ViewModel и главное окно — свои у приложения ---
                 services.AddSingleton<WindowPad.ViewModels.MainViewModel>();
@@ -161,7 +161,7 @@ public partial class App : Application
         // обработчик OpenSettingsMessage в WeakReferenceMessenger. Без этого
         // команда "Настройки → Параметры" будет молча терять сообщение,
         // если в workspace.json не было сохранённой вкладки настроек.
-        _ = mHost.Services.GetRequiredService<SettingsViewModel>();
+        _ = mHost.Services.GetRequiredService<BaseSettingsViewModel>();
 
         Views.MainView window = mHost.Services.GetRequiredService<Views.MainView>();
         window.Show();

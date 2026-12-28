@@ -23,7 +23,7 @@ public sealed class DocumentCatalog : IDocumentsFactory
         mServices = services;
 
         Register(typeof(EditorTabViewModel).FullName!, () => mServices.GetRequiredService<EditorTabViewModel>());
-        Register(typeof(SettingsViewModel).FullName!, () => mServices.GetRequiredService<SettingsViewModel>());
+        Register(typeof(BaseSettingsViewModel).FullName!, () => mServices.GetRequiredService<BaseSettingsViewModel>());
     }
 
     /// <summary>Зарегистрировать фабрику документа по полному имени типа.</summary>

@@ -6,10 +6,10 @@ namespace AdamPad.ViewModels;
 
 /// <summary>
 /// Панель «Свойства» AdamPad — наследник базовой панели Shell
-/// (<see cref="PropertiesToolboxViewModel"/>). Строки отражения строит база
+/// (<see cref="BasePropertiesToolboxViewModel"/>). Строки отражения строит база
 /// (BuildPropertyRows); вычисляемые строки приложения добавляются в нём же
 /// (пример точки расширения — конструктор PropertyItemViewModel от делегата).
-/// В слот <see cref="PropertiesToolboxViewModel.ExtensionContent"/> подставляется
+/// В слот <see cref="BasePropertiesToolboxViewModel.ExtensionContent"/> подставляется
 /// сводка активного документа (<see cref="DocumentStatsViewModel"/>) — приложение «дополняет»
 /// разметку панели, не наследуя сам вид.
 ///
@@ -20,9 +20,9 @@ namespace AdamPad.ViewModels;
 /// ContentId наследуется от базы, поэтому сохранённые layout/workspace
 /// пользователей продолжают подхватывать панель без изменений.
 /// </summary>
-public sealed class AdamPadPropertiesToolboxViewModel : PropertiesToolboxViewModel
+public sealed class PropertiesToolboxViewModel : BasePropertiesToolboxViewModel
 {
-    public AdamPadPropertiesToolboxViewModel(IDockWindowService dockWindowService, DocumentStatsViewModel documentStats): base(dockWindowService)
+    public PropertiesToolboxViewModel(IDockWindowService dockWindowService, DocumentStatsViewModel documentStats): base(dockWindowService)
     {
         // Слот дополнения разметки: и базовый вид Shell, и собственный вид
         // приложения показывают этот блок под таблицей свойств; пустой слот

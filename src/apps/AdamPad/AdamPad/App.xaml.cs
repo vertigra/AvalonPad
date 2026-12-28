@@ -144,7 +144,7 @@ public partial class App : Application
                 // с именем базового типа, каталог восстанавливает этим наследником
                 services.AddTransient<BrowserViewModel>();
 
-                services.AddSingleton<SettingsViewModel>();
+                services.AddSingleton<BaseSettingsViewModel>();
 
                 // --- Панели (один экземпляр на всё приложение) ---
                 // «Свойства» — свой наследник базовой панели Shell (строки
@@ -152,8 +152,8 @@ public partial class App : Application
                 // (символы/слова/строки), которую наследник подставляет в слот
                 // ExtensionContent базовой панели. Базовую панель не регистрируем
                 services.AddSingleton<DocumentStatsViewModel>();
-                services.AddSingleton<AdamPadPropertiesToolboxViewModel>();
-                services.AddSingleton<OutputToolboxViewModel>();
+                services.AddSingleton<PropertiesToolboxViewModel>();
+                services.AddSingleton<BaseOutputToolboxViewModel>();
 
                 // --- Главная ViewModel и главное окно — свои у приложения ---
                 services.AddSingleton<AdamPad.ViewModels.MainViewModel>();
@@ -171,7 +171,7 @@ public partial class App : Application
         // обработчик OpenSettingsMessage в WeakReferenceMessenger. Без этого
         // команда "Настройки → Параметры" будет молча терять сообщение,
         // если в workspace.json не было сохранённой вкладки настроек.
-        _ = mHost.Services.GetRequiredService<SettingsViewModel>();
+        _ = mHost.Services.GetRequiredService<BaseSettingsViewModel>();
 
         Views.MainView window = mHost.Services.GetRequiredService<Views.MainView>();
         window.Show();

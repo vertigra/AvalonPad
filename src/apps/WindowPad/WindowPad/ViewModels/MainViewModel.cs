@@ -48,7 +48,7 @@ public sealed partial class MainViewModel : BaseMainViewModel
         mDialogService = dialogService;
 
         // Панели WindowPad (до восстановления workspace)
-        RegisterTools(typeof(PropertiesToolboxViewModel), typeof(OutputToolboxViewModel));
+        RegisterTools(typeof(BasePropertiesToolboxViewModel), typeof(BaseOutputToolboxViewModel));
     }
 
     public override string AppTitle => "WindowPad";
@@ -121,8 +121,8 @@ public sealed partial class MainViewModel : BaseMainViewModel
     }
 
     [RelayCommand]
-    private void ToggleProperties() => mToolboxService.Toggle<PropertiesToolboxViewModel>();
+    private void ToggleProperties() => mToolboxService.Toggle<BasePropertiesToolboxViewModel>();
 
     [RelayCommand]
-    private void ToggleOutput() => mToolboxService.Toggle<OutputToolboxViewModel>();
+    private void ToggleOutput() => mToolboxService.Toggle<BaseOutputToolboxViewModel>();
 }

@@ -8,16 +8,16 @@ namespace AvalonPad.Shell.ViewModels;
 /// <summary>
 /// Панель «Вывод» — закрепляется снизу, логирует сообщения приложения.
 /// </summary>
-public sealed partial class OutputToolboxViewModel : BaseToolboxViewModel
+public sealed partial class BaseOutputToolboxViewModel : BaseToolboxViewModel
 {
 
     #region Services
 
-    private readonly ILogService<OutputToolboxViewModel> mLogService;
+    private readonly ILogService<BaseOutputToolboxViewModel> mLogService;
 
     #endregion
 
-    public OutputToolboxViewModel(ILogService<OutputToolboxViewModel> logService) : base("Вывод", nameof(OutputToolboxViewModel))
+    public BaseOutputToolboxViewModel(ILogService<BaseOutputToolboxViewModel> logService) : base("Вывод", nameof(BaseOutputToolboxViewModel))
     {
         mLogService = logService;
         PreferredSide = AnchorSide.Bottom;

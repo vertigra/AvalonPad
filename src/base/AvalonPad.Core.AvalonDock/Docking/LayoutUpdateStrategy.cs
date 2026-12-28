@@ -18,7 +18,7 @@ public sealed class LayoutUpdateStrategy : ILayoutUpdateStrategy
 
     public bool BeforeInsertAnchorable(LayoutRoot layout, LayoutAnchorable anchorable, ILayoutContainer destinationContainer)
     {
-        if (anchorable.Content is not AvalonToolViewModel tool)
+        if (anchorable.Content is not AvalonToolboxViewModel tool)
             return false;
 
         // Ищем существующую ОТКРЫТУЮ pane на нужной стороне
