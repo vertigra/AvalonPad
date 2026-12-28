@@ -23,15 +23,15 @@
                 <views:EditorTabView />
             </DataTemplate>
 
-            <DataTemplate DataType="{x:Type shellvm:PropertiesToolboxViewModel}">
+            <DataTemplate DataType="{x:Type shellvm:BasePropertiesToolboxViewModel}">
                 <shellviews:PropertiesToolView />
             </DataTemplate>
 
-            <DataTemplate DataType="{x:Type shellvm:OutputToolboxViewModel}">
+            <DataTemplate DataType="{x:Type shellvm:BaseOutputToolboxViewModel}">
                 <shellviews:OutputToolView />
             </DataTemplate>
 
-            <DataTemplate DataType="{x:Type shellvm:SettingsViewModel}">
+            <DataTemplate DataType="{x:Type shellvm:BaseSettingsViewModel}">
                 <shellviews:SettingsView />
             </DataTemplate>
         </ResourceDictionary>

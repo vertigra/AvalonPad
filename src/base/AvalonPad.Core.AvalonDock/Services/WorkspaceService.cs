@@ -1,3 +1,4 @@
+using AvalonPad.Core.AvalonDock.IO;
 using AvalonPad.Core.AvalonDock.Model;
 using Microsoft.Extensions.Logging;
 using System.Text.Json;
@@ -66,20 +67,7 @@ public sealed class WorkspaceService : IWorkspaceService
 
         state.SavedAt = DateTime.UtcNow;
 
-        try
-        {
-            var directory = Path.GetDirectoryName(path);
-            if (!string.IsNullOrEmpty(directory) && !Directory.Exists(directory))
-                Directory.CreateDirectory(directory);
-
-            // Атомарная запись (tmp + Move) — общий helper с LayoutSerializerService;
-            // при сбое tmp удаляется, ошибка логируется, приложение не падает
-            if (!AtomicFile.TryWrite(path, stream => JsonSerializer.Serialize(stream, state, Options), out var error))
-                mLogger.LogError(error, "[Workspace] Не удалось сохранить workspace ({Path})", path);
-        }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-        {
-            mLogger.LogError(ex, "[Workspace] Не удалось сохранить workspace ({Path})", path);
-        }
+        if (!AtomicFileWriter.TryWrite(path, stream => JsonSerializer.Serialize(stream, state, Options), out var error))
+            mLogger.LogError(error, "[Workspace] Не удалось сохранить workspace ({Path})", path);
     }
 }
